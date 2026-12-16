@@ -1,0 +1,38 @@
+{
+  "id": "donatso-family-chart-oaks",
+  "title": "Donatso Family Chart",
+  "description": "Interactive D3.js family tree visualization powered by donatso/family-chart: smooth animated re-centering, SVG and HTML card styles, portrait avatars, marriage labels, sibling views, and SVG/PNG/print exports.",
+  "author": "Przemek Wiech (wrapping donatso/family-chart)",
+  "homepageUrl": "https://github.com/PeWu/donatso-family-chart-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getAncestors",
+      "getDescendants",
+      "getPeople",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/donatso-family-chart-oaks",
+  "readme": "Interactive D3.js family tree visualization powered by **[donatso/family-chart](https://github.com/donatso/family-chart)** (MIT, Copyright © 2021 Donat Soric) for offline OAKS v1 hosts.\n\n### Highlights\n\n- **Animated focus & navigation:** Click any person card to select and smoothly re-center the chart around them, with quick Fit and Center controls.\n- **Multiple card styles & orientations:** Choose between crisp vector SVG cards, card + circle avatar, circle avatar, or compact rectangle HTML cards in vertical or horizontal orientation.\n- **Rich genealogical context:** Configurable ancestor and descendant generation depths, optional sibling views, duplicate-branch toggles, mini-tree indicators, marriage year labels, and portrait avatars.\n- **Themes, localization & exports:** Supports light/dark themes, English and Polish UI localization, bounded remote neighborhood loading, and standalone **SVG**, **PNG**, and printable HTML exports.",
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-16",
+      "changes": [
+        "Initial standalone OAKS v1 release wrapping donatso/family-chart",
+        "Supports SVG and HTML card styles, vertical and horizontal orientations, portrait avatars, marriage year labels, sibling views, duplicate-branch toggles, light/dark themes, EN/PL localization, and SVG/PNG/printable HTML exports"
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-16",
+  "bundleUrl": "https://pewu.github.io/donatso-family-chart-oaks/v0.1.0/plugin.js",
+  "sha256": "abf661226da62343afa114e52b88afc0434a90e01696e4f86d3c78c1a5927a42"
+}
