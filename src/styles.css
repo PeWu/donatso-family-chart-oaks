@@ -1,0 +1,185 @@
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+
+.fc-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--fc-bg);
+  color: var(--fc-fg);
+
+  --fc-bg: #f8fafc;
+  --fc-fg: #0f172a;
+  --fc-link: #94a3b8;
+  --fc-male: #3b6e8c;
+  --fc-female: #a85b6d;
+  --fc-unknown: #64748b;
+  --fc-card-text: #ffffff;
+  --fc-main-outline: #0f172a;
+  --fc-selected-outline: #f59e0b;
+  --fc-surface: rgba(255, 255, 255, 0.92);
+  --fc-border: rgba(15, 23, 42, 0.14);
+}
+
+.fc-root.theme-dark {
+  --fc-bg: #0f172a;
+  --fc-fg: #f1f5f9;
+  --fc-link: #64748b;
+  --fc-male: #4a7c9b;
+  --fc-female: #b46474;
+  --fc-unknown: #475569;
+  --fc-card-text: #ffffff;
+  --fc-main-outline: #f8fafc;
+  --fc-selected-outline: #fbbf24;
+  --fc-surface: rgba(30, 41, 59, 0.92);
+  --fc-border: rgba(148, 163, 184, 0.25);
+}
+
+.fc-chart.f3 {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  --background-color: var(--fc-bg);
+  --text-color: var(--fc-card-text);
+  --male-color: var(--fc-male);
+  --female-color: var(--fc-female);
+  --genderless-color: var(--fc-unknown);
+  background-color: var(--fc-bg);
+  color: var(--fc-card-text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.fc-chart.f3 #f3Canvas {
+  cursor: grab;
+}
+
+.fc-chart.f3 #f3Canvas:active {
+  cursor: grabbing;
+}
+
+.fc-chart.f3 .card {
+  cursor: pointer;
+}
+
+.fc-chart.f3 svg.main_svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fc-chart.f3 svg.main_svg path.link {
+  stroke: var(--fc-link);
+  stroke-width: 2px;
+}
+
+.fc-chart.f3 svg.main_svg .card-text text {
+  font-size: 13px;
+}
+
+.fc-chart.f3 svg.main_svg g.link-text text {
+  fill: var(--fc-fg) !important;
+  font-size: 11px !important;
+  font-weight: 500;
+}
+
+.fc-chart.f3 .card-main-outline {
+  stroke: var(--fc-main-outline);
+  stroke-width: 3px;
+}
+
+.fc-chart.f3 .card.oaks-selected .card-outline,
+.fc-chart.f3 .card.oaks-selected .card-inner {
+  outline: 3px solid var(--fc-selected-outline);
+  stroke: var(--fc-selected-outline);
+  stroke-width: 3px;
+}
+
+.fc-chart.f3 .card_cont .card-inner {
+  border-radius: 8px;
+}
+
+.fc-chart.f3 .card-label {
+  color: var(--fc-card-text);
+}
+
+.fc-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+}
+
+.fc-btn {
+  background: var(--fc-surface);
+  color: var(--fc-fg);
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.fc-btn:hover {
+  border-color: var(--fc-male);
+}
+
+.fc-banner {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 20;
+  background: var(--fc-surface);
+  color: var(--fc-fg);
+  border: 1px solid var(--fc-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  max-width: min(440px, calc(100% - 24px));
+  backdrop-filter: blur(6px);
+}
+
+.fc-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fc-fg);
+  opacity: 0.72;
+  font-size: 14px;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fc-empty[hidden] {
+  display: none !important;
+}
