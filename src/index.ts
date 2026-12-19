@@ -27,7 +27,7 @@ import * as f3 from 'family-chart';
 import type { Chart, TreeDatum } from 'family-chart';
 import familyChartCss from 'family-chart/styles/family-chart.css';
 import { simpleDataToFamilyChart } from './adapter.js';
-import { configureCardAndLayout } from './chart-config.js';
+import { configureCardAndLayout, INTERACTIVE_TRANSITION_MS } from './chart-config.js';
 import { exportFamilyChart } from './export.js';
 import { getMessages } from './i18n.js';
 import {
@@ -38,6 +38,7 @@ import {
   type CardStyleOption,
 } from './settings.js';
 import pluginCss from './styles.css';
+import { centerMainPreservingZoom, configureChartZoom, updateTreeWithPosition } from './zoom.js';
 
 // Inject bundled upstream CSS + plugin theme overrides once
 injectStyle(familyChartCss, 'oaks-family-chart-upstream-css');
@@ -147,7 +148,7 @@ function handleCardClick(_e: MouseEvent, d: TreeDatum): void {
     if (activeCtx.init.sourceInfo.isEager && chartInstance) {
       lastRenderedMainId = clickedId;
       chartInstance.updateMainId(clickedId);
-      chartInstance.updateTree({ tree_position: 'main_to_middle' });
+      updateTreeWithPosition(chartInstance, 'main_to_middle', INTERACTIVE_TRANSITION_MS);
       applySelectionHighlight();
     }
   } else {
@@ -215,7 +216,7 @@ function renderChart(
     if (lastRenderedMainId !== effectiveMainId) {
       lastRenderedMainId = effectiveMainId;
       chartInstance.updateMainId(effectiveMainId);
-      chartInstance.updateTree({ tree_position: position });
+      updateTreeWithPosition(chartInstance, position, INTERACTIVE_TRANSITION_MS);
     }
     applySelectionHighlight();
     return;
@@ -231,6 +232,7 @@ function renderChart(
   if (mode === 'recreate' || !chartInstance || mountedCardStyle !== style) {
     chartContainer.replaceChildren();
     chartInstance = f3.createChart(chartContainer, adapted.data);
+    configureChartZoom(chartInstance);
     mountedCardStyle = style;
     configureCardAndLayout(chartInstance, {
       style,
@@ -248,9 +250,30 @@ function renderChart(
     chartInstance.updateData(adapted.data);
     lastRenderedMainId = effectiveMainId;
     chartInstance.updateMainId(effectiveMainId);
-    chartInstance.updateTree({ tree_position: position });
+    updateTreeWithPosition(chartInstance, position, INTERACTIVE_TRANSITION_MS);
   }
 
+  applySelectionHighlight();
+}
+
+/**
+ * Updates portrait images in place without recreating the chart or disturbing
+ * the user's current zoom and pan transform.
+ */
+function refreshAvatarsInPlace(): void {
+  const style = getCardStyle(currentSettings);
+  if (!chartInstance || mountedCardStyle !== style || loadedData.individuals.length === 0) {
+    renderChart('recreate', 'fit');
+    return;
+  }
+  const adapted = simpleDataToFamilyChart(loadedData, {
+    locale: currentLocale,
+    showDates: Boolean(currentSettings.showDates),
+    showAvatars: Boolean(currentSettings.showAvatars),
+    avatarsByPersonId,
+  });
+  chartInstance.updateData(adapted.data);
+  chartInstance.updateTree({ tree_position: 'inherit', transition_time: 0 });
   applySelectionHighlight();
 }
 
@@ -316,10 +339,10 @@ async function loadAndRender(
 
     renderChart(effectiveMode, options.position ?? 'fit');
 
-    // Hydrate portraits asynchronously and re-render cards once new avatars arrive
+    // Hydrate portraits asynchronously and update cards in place without resetting zoom
     const gotNewAvatars = await hydrateAvatars(loadedData, ctx, token.signal);
     if (gotNewAvatars && token.isCurrent()) {
-      renderChart('recreate', options.position ?? 'fit');
+      refreshAvatarsInPlace();
     }
   });
 }
@@ -329,7 +352,9 @@ fitBtn.onclick = () => {
 };
 
 centerBtn.onclick = () => {
-  chartInstance?.updateTree({ tree_position: 'main_to_middle' });
+  if (chartInstance) {
+    centerMainPreservingZoom(chartInstance, INTERACTIVE_TRANSITION_MS);
+  }
 };
 
 createPlugin<'simple'>({

@@ -8,6 +8,8 @@ import type { Chart, TreeDatum } from 'family-chart';
 import { spousePairKey, type FamilyChartDatum } from './adapter.js';
 import { getDepth, getOrientation, type CardStyleOption } from './settings.js';
 
+export const INTERACTIVE_TRANSITION_MS = 450;
+
 export interface ChartConfigOptions {
   style: CardStyleOption;
   settings: SettingsValues;
@@ -40,7 +42,7 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
   chart.setShowSiblingsOfMain(Boolean(settings.showSiblings));
   chart.setDuplicateBranchToggle(Boolean(settings.duplicateToggle));
   chart.setSingleParentEmptyCard(false);
-  chart.setTransitionTime(interactive ? 450 : 0);
+  chart.setTransitionTime(interactive ? INTERACTIVE_TRANSITION_MS : 0);
 
   // family-chart's linkSpouseText positions labels for vertical orientation only
   if (settings.showMarriageYears && orient === 'vertical') {
