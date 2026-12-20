@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.1] - 2026-12-20
+## [0.1.2] - 2026-12-20
 
 - Fix erratic zoom in/out when clicking individuals
 - Single-click selects a person; double-click or the bottom-left selection pill re-roots the chart
