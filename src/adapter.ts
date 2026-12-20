@@ -3,7 +3,7 @@
  * including symmetric relationship normalization, cycle/parent-count guards, and
  * localized marriage labels.
  */
-import { escapeXml, formatLifespan, formatYear, indexSimpleData } from '@oaksjs/plugin/helpers';
+import { formatLifespan, formatYear, indexSimpleData } from '@oaksjs/plugin/helpers';
 import type { SimpleData, SimpleIndividual } from '@oaksjs/plugin/types';
 import type { Data, Datum } from 'family-chart';
 import { getMessages } from './i18n.js';
@@ -29,8 +29,12 @@ export interface FamilyChartDatum extends Datum {
 
 export interface AdaptedFamilyChartData {
   data: Data;
-  /** Keyed by canonical sorted pair `"idA|idB"` -> formatted, XML-safe marriage year/label. */
+  /** Keyed by canonical sorted internal ID pair `"pA|pB"` -> formatted marriage year/label. */
   marriageLabels: Map<string, string>;
+  /** Maps original OAKS person IDs to safe synthetic `family-chart` IDs (`p0`, `p1`, …). */
+  personToInternalId: Map<string, string>;
+  /** Maps safe synthetic `family-chart` IDs (`p0`, `p1`, …) back to original OAKS person IDs. */
+  internalToPersonId: Map<string, string>;
 }
 
 export interface AdapterOptions {
@@ -108,6 +112,8 @@ export function simpleDataToFamilyChart(
   const avatars = options.avatarsByPersonId;
 
   const idx = indexSimpleData(simple);
+  const personToInternalId = new Map<string, string>();
+  const internalToPersonId = new Map<string, string>();
   const parentsMap = new Map<string, Set<string>>();
   const spousesMap = new Map<string, Set<string>>();
   const childrenMap = new Map<string, Set<string>>();
@@ -122,15 +128,24 @@ export function simpleDataToFamilyChart(
     return s;
   };
 
+  let nextSyntheticIndex = 0;
   for (const ind of simple.individuals) {
-    ensureSet(parentsMap, ind.id);
-    ensureSet(spousesMap, ind.id);
-    ensureSet(childrenMap, ind.id);
+    if (!personToInternalId.has(ind.id)) {
+      const internalId = `p${nextSyntheticIndex++}`;
+      personToInternalId.set(ind.id, internalId);
+      internalToPersonId.set(internalId, ind.id);
+    }
+    const internalId = personToInternalId.get(ind.id)!;
+    ensureSet(parentsMap, internalId);
+    ensureSet(spousesMap, internalId);
+    ensureSet(childrenMap, internalId);
   }
 
   for (const fam of simple.families) {
-    const husb = fam.husb && idx.peopleById.has(fam.husb) ? fam.husb : undefined;
-    const wife = fam.wife && idx.peopleById.has(fam.wife) ? fam.wife : undefined;
+    const husb =
+      fam.husb && idx.peopleById.has(fam.husb) ? personToInternalId.get(fam.husb) : undefined;
+    const wife =
+      fam.wife && idx.peopleById.has(fam.wife) ? personToInternalId.get(fam.wife) : undefined;
 
     if (husb && wife && husb !== wife) {
       ensureSet(spousesMap, husb).add(wife);
@@ -138,17 +153,16 @@ export function simpleDataToFamilyChart(
       if (fam.marriage?.date) {
         const yr = formatYear(fam.marriage.date, { locale });
         if (yr) {
-          marriageLabels.set(
-            spousePairKey(husb, wife),
-            escapeXml(`${messages.marriagePrefix}${yr}`),
-          );
+          marriageLabels.set(spousePairKey(husb, wife), `${messages.marriagePrefix}${yr}`);
         }
       }
     }
 
     const parentIds = [husb, wife].filter((p): p is string => Boolean(p));
-    for (const childId of fam.children) {
-      if (!idx.peopleById.has(childId)) continue;
+    for (const rawChildId of fam.children) {
+      if (!idx.peopleById.has(rawChildId)) continue;
+      const childId = personToInternalId.get(rawChildId);
+      if (!childId) continue;
       const childParents = ensureSet(parentsMap, childId);
       for (const pid of parentIds) {
         if (pid === childId) continue;
@@ -164,6 +178,7 @@ export function simpleDataToFamilyChart(
   }
 
   const data: FamilyChartDatum[] = simple.individuals.map((ind) => {
+    const internalId = personToInternalId.get(ind.id)!;
     const fullName = formatPersonDisplayName(ind, locale);
     const lifespan = showDates ? formatLifespan(ind.birth, ind.death, { locale }) : '';
     const rawAvatar = showAvatars ? avatars?.get(ind.id) : undefined;
@@ -173,7 +188,7 @@ export function simpleDataToFamilyChart(
     const gender = (ind.sex === 'M' || ind.sex === 'F' ? ind.sex : 'U') as 'M' | 'F';
 
     return {
-      id: ind.id,
+      id: internalId,
       data: {
         gender,
         fullName,
@@ -183,12 +198,12 @@ export function simpleDataToFamilyChart(
         ...(avatar ? { avatar } : {}),
       },
       rels: {
-        parents: [...(parentsMap.get(ind.id) ?? [])],
-        spouses: [...(spousesMap.get(ind.id) ?? [])],
-        children: [...(childrenMap.get(ind.id) ?? [])],
+        parents: [...(parentsMap.get(internalId) ?? [])],
+        spouses: [...(spousesMap.get(internalId) ?? [])],
+        children: [...(childrenMap.get(internalId) ?? [])],
       },
     };
   });
 
-  return { data, marriageLabels };
+  return { data, marriageLabels, personToInternalId, internalToPersonId };
 }

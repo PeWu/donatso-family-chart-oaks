@@ -250,7 +250,7 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
 
     await host.setRootPerson('I2');
     const rec = chartRecords[0]!;
-    expect(rec.mainId).toBe('I2');
+    expect(rec.mainId).toBe('p1');
     // updateTreeWithPosition calls updateTree({ tree_position: 'inherit' }) + centerMainPreservingZoom
     expect(rec.updateTreeCalls.at(-1)).toEqual({ tree_position: 'inherit' });
     expect(cardToMiddleCalls.length).toBeGreaterThanOrEqual(1);
@@ -296,10 +296,10 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     expect(pillLabel?.textContent).toBe('Maria Curie');
     expect(host.queries.some((q) => q.method === 'getPeople')).toBe(true);
 
-    // Selecting an in-graph person highlights .card[data-id]
+    // Selecting an in-graph person highlights .card[data-id] using synthetic internal ID
     await host.setSelectedPerson('I2');
     expect(
-      container.querySelector('.card[data-id="I2"]')?.classList.contains('oaks-selected'),
+      container.querySelector('.card[data-id="p1"]')?.classList.contains('oaks-selected'),
     ).toBe(true);
 
     handle.destroy();
@@ -325,7 +325,7 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
 
     expect(host.rootRequests).toEqual(['I2']);
     // updateMainId should NOT have been called optimistically for I2 on non-eager source
-    expect(chartRecords[0]!.updateMainIdCalls).toEqual(['I1']);
+    expect(chartRecords[0]!.updateMainIdCalls).toEqual(['p0']);
 
     handle.destroy();
     host.close();
@@ -412,6 +412,119 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
 
     handle.destroy();
     expect(container.querySelector('.fc-chart')?.children.length).toBe(0);
+    host.close();
+  });
+
+  it('catches non-CANCELLED query errors and shows localized in-pane error state without fatalError', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const host = createMockPluginHost({
+      defaultData: sampleData,
+      sourceInfo: { isEager: true },
+      onGetAll: () => {
+        throw {
+          code: 'NETWORK_ERROR',
+          message: 'Upstream timeout',
+          retryable: true,
+        };
+      },
+    });
+    const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+      port: host.port,
+    });
+    await host.waitForBooted();
+    await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+
+    expect(host.fatalErrors).toEqual([]);
+    const emptyEl = container.querySelector<HTMLElement>('.oaks-empty');
+    expect(emptyEl?.hidden).toBe(false);
+    expect(emptyEl?.textContent).toBe('Failed to load family data. Please try again.');
+    expect(warnSpy).toHaveBeenCalled();
+
+    handle.destroy();
+    host.close();
+  });
+
+  it('intercepts mini-tree clicks via capture listener and ignores dblclick on .f3-toggle-div', async () => {
+    const host = createMockPluginHost({ defaultData: sampleData });
+    const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+      port: host.port,
+    });
+    await host.waitForBooted();
+    await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+
+    const cardI2 = container.querySelector<HTMLElement>('.card[data-id="p1"]')!;
+    const miniTree = document.createElement('span');
+    miniTree.className = 'mini-tree';
+    cardI2.appendChild(miniTree);
+
+    const toggleDiv = document.createElement('div');
+    toggleDiv.className = 'f3-toggle-div';
+    cardI2.appendChild(toggleDiv);
+
+    // Double-clicking .f3-toggle-div must NOT promote to root
+    toggleDiv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+    await host.flush(20);
+    expect(host.rootRequests).toEqual([]);
+
+    // Clicking .mini-tree must route through promoteToRoot with original person ID
+    miniTree.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await host.flush(20);
+    expect(host.rootRequests).toEqual(['I2']);
+
+    handle.destroy();
+    host.close();
+  });
+
+  it('guards ResizeObserver against 0x0 hidden containers and preserves camera on locale change', async () => {
+    const resizeHolder: { cb: ResizeObserverCallback | null } = { cb: null };
+    class MockResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        resizeHolder.cb = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+
+    const host = createMockPluginHost({ defaultData: sampleData });
+    const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+      port: host.port,
+    });
+    await host.waitForBooted();
+    await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+
+    const chartEl = container.querySelector<HTMLElement>('.fc-chart')!;
+    expect(chartEl.getAttribute('role')).toBe('region');
+    expect(chartEl.getAttribute('aria-label')).toBe('Family tree chart');
+
+    const callsBeforeResize = chartRecords[0]!.updateTreeCalls.length;
+    chartEl.getBoundingClientRect = () =>
+      ({
+        width: 0,
+        height: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    resizeHolder.cb?.([], {} as ResizeObserver);
+    await host.flush(30);
+    expect(chartRecords[0]!.updateTreeCalls.length).toBe(callsBeforeResize);
+
+    // Locale change must preserve camera ('inherit') even before any user interaction
+    await host.setLocale('pl');
+    expect(chartEl.getAttribute('aria-label')).toBe('Wykres drzewa rodzinnego');
+    expect(chartRecords[0]!.updateTreeCalls.at(-1)).toEqual({
+      tree_position: 'inherit',
+      transition_time: 0,
+    });
+
+    vi.unstubAllGlobals();
+    handle.destroy();
     host.close();
   });
 });

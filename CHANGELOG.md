@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6] - 2026-12-20
+
+- Harden card rendering against untrusted person IDs by mapping individuals to safe synthetic internal IDs (`p0`, `p1`, …)
+- Route mini-tree clicks through `promoteToRoot`, guard duplicate-branch double-clicks, and render crisp `--oaks-accent` outlines on selected SVG cards
+- Catch non-`CANCELLED` query errors with an in-pane error state, rebuild remote neighborhoods cleanly, guard `0×0` resizes, and preserve camera on locale change
+- Adopt `@oaksjs/plugin@^0.1.6` helpers (`isPartialSubgraph`, `createCanvasToolbar` `onCenter`, `sanitizeCssColor`, `isColorDark`, `autoMountPlugin`), validate export formats early, and fix marriage label escaping and Polish wording
+
 ## [0.1.5] - 2026-12-20
 
 - Wire zoom helpers (`updateTreeWithPosition`, `centerMainPreservingZoom`), preserve camera on locale change, and eliminate `translate(undefined, undefined)` SVG errors

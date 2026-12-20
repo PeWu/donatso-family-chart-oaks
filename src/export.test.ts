@@ -102,4 +102,21 @@ describe('export color sanitization & contrast', () => {
     const plRes = await exportFamilyChart({ ...baseState, currentLocale: 'pl-PL' }, 'print-html');
     expect(plRes.data).toContain('<title>Drzewo rodzinne Donatso</title>');
   });
+
+  it('rejects unsupported export formats before building an SVG snapshot', async () => {
+    const emptyState: ExportChartState = {
+      chartContainer: document.createElement('div'),
+      mountedCardStyle: 'imageCircleRect',
+      currentRootId: null,
+      loadedData: { individuals: [], families: [] },
+      currentLocale: 'en',
+      currentTheme: 'light',
+      currentSettings: DEFAULT_SETTINGS,
+      avatarsByPersonId: new Map(),
+    };
+
+    await expect(exportFamilyChart(emptyState, 'pdf' as unknown as 'svg')).rejects.toThrow(
+      'Unsupported export format: pdf',
+    );
+  });
 });

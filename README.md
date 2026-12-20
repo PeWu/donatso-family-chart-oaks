@@ -1,6 +1,6 @@
 # Donatso Family Chart (`donatso-family-chart-oaks`)
 
-Interactive D3.js family tree chart plugin for [OAKS v1](https://github.com/PeWu/oaks), powered by [donatso/family-chart](https://github.com/donatso/family-chart) (MIT).
+Interactive D3.js family tree chart plugin for [OAKS v1](https://github.com/PeWu/oaks), powered by [donatso/family-chart](https://github.com/donatso/family-chart) (ISC).
 
 ![Donatso Family Chart screenshot](assets/screenshot.png)
 
@@ -8,7 +8,7 @@ Interactive D3.js family tree chart plugin for [OAKS v1](https://github.com/PeWu
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **v0.1.3 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v0.1.3/manifest.json
+- **v0.1.6 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v0.1.6/manifest.json
 
 ## Features
 
@@ -39,4 +39,4 @@ Pushing a version tag matching `package.json#version` (for example `v0.1.0`) tri
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundles [family-chart](https://github.com/donatso/family-chart) (MIT, Copyright © Donat Soric) and [D3.js](https://d3js.org) (ISC, Copyright Mike Bostock).
+Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Bundles [family-chart](https://github.com/donatso/family-chart) (ISC, Copyright © Donat Soric) and [D3.js](https://d3js.org) (ISC, Copyright Mike Bostock).

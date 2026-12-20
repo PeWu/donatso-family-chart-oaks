@@ -70,17 +70,25 @@ describe('simpleDataToFamilyChart adapter', () => {
       ['I2', 'https://evil.example/avatar.png'], // must be rejected (non-blob)
     ]);
 
-    const { data, marriageLabels } = simpleDataToFamilyChart(simple, {
-      locale: 'en',
-      showDates: true,
-      showAvatars: true,
-      avatarsByPersonId: avatars,
-    });
+    const { data, marriageLabels, personToInternalId, internalToPersonId } =
+      simpleDataToFamilyChart(simple, {
+        locale: 'en',
+        showDates: true,
+        showAvatars: true,
+        avatarsByPersonId: avatars,
+      });
 
     expect(data).toHaveLength(4);
-    const i1 = data.find((d) => d.id === 'I1')!;
-    const i2 = data.find((d) => d.id === 'I2')!;
-    const i3 = data.find((d) => d.id === 'I3')!;
+    const id1 = personToInternalId.get('I1')!;
+    const id2 = personToInternalId.get('I2')!;
+    const id3 = personToInternalId.get('I3')!;
+    const id5 = personToInternalId.get('I5')!;
+    expect(internalToPersonId.get(id1)).toBe('I1');
+    expect(internalToPersonId.get(id2)).toBe('I2');
+
+    const i1 = data.find((d) => d.id === id1)!;
+    const i2 = data.find((d) => d.id === id2)!;
+    const i3 = data.find((d) => d.id === id3)!;
 
     expect(i1.data.fullName).toBe('Łukasz Kowalski');
     expect('firstName' in i1.data).toBe(false);
@@ -91,13 +99,13 @@ describe('simpleDataToFamilyChart adapter', () => {
     expect(i2.data.avatar).toBeUndefined();
 
     // Unfetched I_MISSING_MOTHER and I_MISSING_CHILD must not appear in rels
-    expect(i1.rels.parents).toEqual(['I5']);
-    expect(i1.rels.spouses).toEqual(['I2']);
-    expect(i1.rels.children).toEqual(['I3']);
-    expect(i2.rels.spouses).toEqual(['I1']);
-    expect(i3.rels.parents).toEqual(['I1', 'I2']);
+    expect(i1.rels.parents).toEqual([id5]);
+    expect(i1.rels.spouses).toEqual([id2]);
+    expect(i1.rels.children).toEqual([id3]);
+    expect(i2.rels.spouses).toEqual([id1]);
+    expect(i3.rels.parents).toEqual([id1, id2]);
 
-    expect(marriageLabels.get(spousePairKey('I1', 'I2'))).toBe('m. 2012');
+    expect(marriageLabels.get(spousePairKey(id1, id2))).toBe('m. 2012');
   });
 
   it('localizes Polish marriage labels and omits dates when showDates is false', () => {
@@ -119,13 +127,15 @@ describe('simpleDataToFamilyChart adapter', () => {
       ],
     };
 
-    const { data, marriageLabels } = simpleDataToFamilyChart(simple, {
+    const { data, marriageLabels, personToInternalId } = simpleDataToFamilyChart(simple, {
       locale: 'pl',
       showDates: false,
     });
 
     expect(data[0]?.data.lifespan).toBe('');
-    expect(marriageLabels.get(spousePairKey('A', 'B'))).toBe('śl. 1975');
+    expect(
+      marriageLabels.get(spousePairKey(personToInternalId.get('A')!, personToInternalId.get('B')!)),
+    ).toBe('śl. 1975');
   });
 
   it('joins given/surname when name.full is absent and falls back to localized N.N. for unnamed people', () => {
@@ -159,13 +169,19 @@ describe('simpleDataToFamilyChart adapter', () => {
       families: [],
     };
 
-    const { data: enData } = simpleDataToFamilyChart(simple, { locale: 'en' });
-    const { data: plData } = simpleDataToFamilyChart(simple, { locale: 'pl' });
+    const { data: enData, personToInternalId: enMap } = simpleDataToFamilyChart(simple, {
+      locale: 'en',
+    });
+    const { data: plData, personToInternalId: plMap } = simpleDataToFamilyChart(simple, {
+      locale: 'pl',
+    });
 
-    expect(enData.find((d) => d.id === 'I_GIVEN_SURNAME')?.data.fullName).toBe('Maria Curie');
-    expect(enData.find((d) => d.id === 'I_GIVEN_ONLY')?.data.fullName).toBe('Jan');
-    expect(enData.find((d) => d.id === 'I_UNNAMED')?.data.fullName).toBe('N.N.');
-    expect(plData.find((d) => d.id === 'I_UNNAMED')?.data.fullName).toBe('N.N.');
+    expect(enData.find((d) => d.id === enMap.get('I_GIVEN_SURNAME'))?.data.fullName).toBe(
+      'Maria Curie',
+    );
+    expect(enData.find((d) => d.id === enMap.get('I_GIVEN_ONLY'))?.data.fullName).toBe('Jan');
+    expect(enData.find((d) => d.id === enMap.get('I_UNNAMED'))?.data.fullName).toBe('N.N.');
+    expect(plData.find((d) => d.id === plMap.get('I_UNNAMED'))?.data.fullName).toBe('N.N.');
     expect(formatPersonDisplayName(simple.individuals[2]!, 'pl')).toBe('N.N.');
   });
 
@@ -205,16 +221,16 @@ describe('simpleDataToFamilyChart adapter', () => {
       ],
     };
 
-    const { data } = simpleDataToFamilyChart(simple);
-    const child = data.find((d) => d.id === 'C1')!;
-    const p1 = data.find((d) => d.id === 'P1')!;
-    const p2 = data.find((d) => d.id === 'P2')!;
-    const p3 = data.find((d) => d.id === 'P3')!;
-    const p4 = data.find((d) => d.id === 'P4')!;
+    const { data, personToInternalId: map } = simpleDataToFamilyChart(simple);
+    const child = data.find((d) => d.id === map.get('C1'))!;
+    const p1 = data.find((d) => d.id === map.get('P1'))!;
+    const p2 = data.find((d) => d.id === map.get('P2'))!;
+    const p3 = data.find((d) => d.id === map.get('P3'))!;
+    const p4 = data.find((d) => d.id === map.get('P4'))!;
 
-    expect(child.rels.parents).toEqual(['P1', 'P2']);
-    expect(p1.rels.children).toEqual(['C1']);
-    expect(p2.rels.children).toEqual(['C1']);
+    expect(child.rels.parents).toEqual([map.get('P1'), map.get('P2')]);
+    expect(p1.rels.children).toEqual([map.get('C1')]);
+    expect(p2.rels.children).toEqual([map.get('C1')]);
     expect(p3.rels.children).toEqual([]);
     expect(p4.rels.children).toEqual([]);
   });
@@ -233,14 +249,17 @@ describe('simpleDataToFamilyChart adapter', () => {
       ],
     };
 
-    const { data } = simpleDataToFamilyChart(simple);
+    const { data, personToInternalId: map } = simpleDataToFamilyChart(simple);
     const byId = new Map(data.map((d) => [d.id, d]));
+    const idA = map.get('A')!;
+    const idB = map.get('B')!;
+    const idC = map.get('C')!;
 
     // A -> B and B -> C are kept, C -> A is dropped to prevent a cycle
-    expect(byId.get('B')?.rels.parents).toEqual(['A']);
-    expect(byId.get('C')?.rels.parents).toEqual(['B']);
-    expect(byId.get('A')?.rels.parents).toEqual([]);
-    expect(byId.get('C')?.rels.children).toEqual([]);
+    expect(byId.get(idB)?.rels.parents).toEqual([idA]);
+    expect(byId.get(idC)?.rels.parents).toEqual([idB]);
+    expect(byId.get(idA)?.rels.parents).toEqual([]);
+    expect(byId.get(idC)?.rels.children).toEqual([]);
 
     // Verify symmetry across every node
     for (const node of data) {
@@ -253,7 +272,7 @@ describe('simpleDataToFamilyChart adapter', () => {
     }
   });
 
-  it('defensively XML-escapes untrusted raw marriage date labels', () => {
+  it('does not double-escape marriage labels since D3 renders them via .text()', () => {
     const simple: SimpleData = {
       individuals: [
         { id: 'A', name: { full: 'A' }, sex: 'M', famc: [], fams: ['F1'], mediaIds: [] },
@@ -265,15 +284,65 @@ describe('simpleDataToFamilyChart adapter', () => {
           husb: 'A',
           wife: 'B',
           children: [],
-          marriage: { date: { raw: '<script>alert(1)</script>' } },
+          marriage: { date: { raw: '1900 & 1901' } },
         },
       ],
     };
 
-    const { marriageLabels } = simpleDataToFamilyChart(simple, { locale: 'en' });
-    const label = marriageLabels.get(spousePairKey('A', 'B')) ?? '';
-    expect(label).not.toContain('<script>');
-    expect(label).toContain('&lt;script&gt;');
+    const { marriageLabels, personToInternalId } = simpleDataToFamilyChart(simple, {
+      locale: 'en',
+    });
+    const label =
+      marriageLabels.get(
+        spousePairKey(personToInternalId.get('A')!, personToInternalId.get('B')!),
+      ) ?? '';
+    expect(label).toBe('m. 1900 & 1901');
+    expect(label).not.toContain('&amp;');
+  });
+
+  it('maps untrusted/malicious person IDs to safe synthetic internal IDs (p0, p1, ...)', () => {
+    const maliciousId = 'I1"><img src=x onerror=alert(1)>';
+    const maliciousSpouse = "I2' onmouseover='alert(2)";
+    const simple: SimpleData = {
+      individuals: [
+        {
+          id: maliciousId,
+          name: { full: 'Alice' },
+          sex: 'F',
+          famc: [],
+          fams: ['F1'],
+          mediaIds: [],
+        },
+        {
+          id: maliciousSpouse,
+          name: { full: 'Bob' },
+          sex: 'M',
+          famc: [],
+          fams: ['F1'],
+          mediaIds: [],
+        },
+      ],
+      families: [{ id: 'F1', husb: maliciousSpouse, wife: maliciousId, children: [] }],
+    };
+
+    const { data, personToInternalId, internalToPersonId } = simpleDataToFamilyChart(simple);
+    expect(data).toHaveLength(2);
+
+    for (const datum of data) {
+      expect(datum.id).toMatch(/^p\d+$/);
+      expect(datum.id).not.toContain('<');
+      expect(datum.id).not.toContain('"');
+      expect(datum.id).not.toContain("'");
+      for (const rel of [...datum.rels.parents, ...datum.rels.spouses, ...datum.rels.children]) {
+        expect(rel).toMatch(/^p\d+$/);
+      }
+    }
+
+    const internalAlice = personToInternalId.get(maliciousId)!;
+    const internalBob = personToInternalId.get(maliciousSpouse)!;
+    expect(internalToPersonId.get(internalAlice)).toBe(maliciousId);
+    expect(internalToPersonId.get(internalBob)).toBe(maliciousSpouse);
+    expect(data.find((d) => d.id === internalAlice)?.rels.spouses).toEqual([internalBob]);
   });
 });
 

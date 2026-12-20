@@ -11,7 +11,15 @@ import type {
   SimpleData,
   ThemeMode,
 } from '@oaksjs/plugin';
-import { escapeHtml, serializeSvg, svgToPngArrayBuffer } from '@oaksjs/plugin/helpers';
+import {
+  escapeHtml,
+  isColorDark as isOaksColorDark,
+  sanitizeCssColor,
+  serializeSvg,
+  svgToPngArrayBuffer,
+} from '@oaksjs/plugin/helpers';
+
+export { sanitizeCssColor };
 import * as f3 from 'family-chart';
 import { simpleDataToFamilyChart } from './adapter.js';
 import { configureCardAndLayout } from './chart-config.js';
@@ -29,125 +37,85 @@ export interface ExportChartState {
   avatarsByPersonId: ReadonlyMap<string, string>;
 }
 
-const SAFE_HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-const SAFE_FUNC_COLOR_RE = /^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%\s,/+-]+\)$/i;
-const SAFE_NAMED_COLOR_RE = /^[a-zA-Z]{1,32}$/;
-
-const NAMED_RGB: Record<string, [number, number, number]> = {
-  white: [255, 255, 255],
-  snow: [255, 250, 250],
-  ivory: [255, 255, 240],
-  ghostwhite: [248, 248, 255],
-  whitesmoke: [245, 245, 245],
-  beige: [245, 245, 220],
-  lightgray: [211, 211, 211],
-  lightgrey: [211, 211, 211],
-  silver: [192, 192, 192],
-  gray: [128, 128, 128],
-  grey: [128, 128, 128],
-  dimgray: [105, 105, 105],
-  dimgrey: [105, 105, 105],
-  darkslategray: [47, 79, 79],
-  darkslategrey: [47, 79, 79],
-  navy: [0, 0, 128],
-  midnightblue: [25, 25, 112],
-  black: [0, 0, 0],
+const NAMED_DARK: Record<string, boolean> = {
+  white: false,
+  snow: false,
+  ivory: false,
+  ghostwhite: false,
+  whitesmoke: false,
+  beige: false,
+  lightgray: false,
+  lightgrey: false,
+  silver: false,
+  gray: false,
+  grey: false,
+  dimgray: true,
+  dimgrey: true,
+  darkslategray: true,
+  darkslategrey: true,
+  navy: true,
+  midnightblue: true,
+  black: true,
 };
-
-/**
- * Validates that a CSS color value is a safe color literal (hex, rgb/rgba, hsl/hsla,
- * or simple CSS color keyword) before interpolating it into SVG `<style>` or attributes.
- * Falls back to `fallback` if invalid or potentially unsafe.
- */
-export function sanitizeCssColor(color: string | undefined, fallback: string): string {
-  const trimmed = color?.trim();
-  if (!trimmed) return fallback;
-  if (
-    SAFE_HEX_COLOR_RE.test(trimmed) ||
-    SAFE_FUNC_COLOR_RE.test(trimmed) ||
-    SAFE_NAMED_COLOR_RE.test(trimmed)
-  ) {
-    return trimmed;
-  }
-  return fallback;
-}
-
-function linearizeChannel(channel255: number): number {
-  const s = Math.max(0, Math.min(255, channel255)) / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-}
-
-function parseRgb(color: string): [number, number, number] | null {
-  const c = color.trim().toLowerCase();
-  if (c === 'transparent') return null;
-  if (c in NAMED_RGB) return NAMED_RGB[c]!;
-
-  if (c.startsWith('#')) {
-    const hex = c.slice(1);
-    if (hex.length === 3 || hex.length === 4) {
-      const r = Number.parseInt(hex[0]! + hex[0]!, 16);
-      const g = Number.parseInt(hex[1]! + hex[1]!, 16);
-      const b = Number.parseInt(hex[2]! + hex[2]!, 16);
-      if (hex.length === 4 && Number.parseInt(hex[3]! + hex[3]!, 16) === 0) return null;
-      return [r, g, b];
-    }
-    if (hex.length === 6 || hex.length === 8) {
-      const r = Number.parseInt(hex.slice(0, 2), 16);
-      const g = Number.parseInt(hex.slice(2, 4), 16);
-      const b = Number.parseInt(hex.slice(4, 6), 16);
-      if (hex.length === 8 && Number.parseInt(hex.slice(6, 8), 16) === 0) return null;
-      return [r, g, b];
-    }
-    return null;
-  }
-
-  const rgbMatch = c.match(
-    /^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/,
-  );
-  if (rgbMatch) {
-    const parseCh = (raw: string): number =>
-      raw.endsWith('%') ? (Number.parseFloat(raw) / 100) * 255 : Number.parseFloat(raw);
-    const alphaRaw = rgbMatch[4];
-    if (alphaRaw !== undefined) {
-      const alpha = alphaRaw.endsWith('%')
-        ? Number.parseFloat(alphaRaw) / 100
-        : Number.parseFloat(alphaRaw);
-      if (Number.isFinite(alpha) && alpha === 0) return null;
-    }
-    const r = parseCh(rgbMatch[1]!);
-    const g = parseCh(rgbMatch[2]!);
-    const b = parseCh(rgbMatch[3]!);
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
-      return [r, g, b];
-    }
-  }
-
-  const hslMatch = c.match(
-    /^hsla?\(\s*([0-9.+-]+)\s*[,\s]\s*([0-9.]+)%\s*[,\s]\s*([0-9.]+)%(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/,
-  );
-  if (hslMatch) {
-    const l = Number.parseFloat(hslMatch[3]!) / 100;
-    if (Number.isFinite(l)) {
-      const v = Math.round(Math.max(0, Math.min(1, l)) * 255);
-      return [v, v, v];
-    }
-  }
-
-  return null;
-}
 
 /**
  * Determines whether a CSS background color should be treated as dark for
  * contrasting foreground labels, link strokes, and outlines.
  */
 export function isColorDark(color: string, fallbackDark: boolean): boolean {
-  const rgb = parseRgb(color);
-  if (!rgb) return fallbackDark;
-  const luminance =
-    0.2126 * linearizeChannel(rgb[0]) +
-    0.7152 * linearizeChannel(rgb[1]) +
-    0.0722 * linearizeChannel(rgb[2]);
-  return luminance < 0.179;
+  const c = color.trim().toLowerCase();
+  if (!c || c === 'transparent') return fallbackDark;
+  if (c in NAMED_DARK) return NAMED_DARK[c]!;
+
+  if (c.startsWith('#')) {
+    const hex = c.slice(1);
+    if (hex.length === 4 && Number.parseInt(hex[3]! + hex[3]!, 16) === 0) return fallbackDark;
+    if (hex.length === 8 && Number.parseInt(hex.slice(6, 8), 16) === 0) return fallbackDark;
+    if (hex.length === 3 || hex.length === 4 || hex.length === 6 || hex.length === 8) {
+      return isOaksColorDark(c);
+    }
+    return fallbackDark;
+  }
+
+  const rgbMatch = c.match(
+    /^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/,
+  );
+  if (rgbMatch) {
+    const alphaRaw = rgbMatch[4];
+    if (alphaRaw !== undefined) {
+      const alpha = alphaRaw.endsWith('%')
+        ? Number.parseFloat(alphaRaw) / 100
+        : Number.parseFloat(alphaRaw);
+      if (Number.isFinite(alpha) && alpha === 0) return fallbackDark;
+    }
+    if (!rgbMatch[1]!.endsWith('%') && !rgbMatch[2]!.endsWith('%') && !rgbMatch[3]!.endsWith('%')) {
+      return isOaksColorDark(c);
+    }
+    const r = (Number.parseFloat(rgbMatch[1]!) / 100) * 255;
+    const g = (Number.parseFloat(rgbMatch[2]!) / 100) * 255;
+    const b = (Number.parseFloat(rgbMatch[3]!) / 100) * 255;
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
+    }
+    return fallbackDark;
+  }
+
+  const hslMatch = c.match(
+    /^hsla?\(\s*([0-9.+-]+)\s*[,\s]\s*([0-9.]+)%\s*[,\s]\s*([0-9.]+)%(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/,
+  );
+  if (hslMatch) {
+    const alphaRaw = hslMatch[4];
+    if (alphaRaw !== undefined) {
+      const alpha = alphaRaw.endsWith('%')
+        ? Number.parseFloat(alphaRaw) / 100
+        : Number.parseFloat(alphaRaw);
+      if (Number.isFinite(alpha) && alpha === 0) return fallbackDark;
+    }
+    const l = Number.parseFloat(hslMatch[3]!) / 100;
+    if (Number.isFinite(l)) return l < 0.5;
+  }
+
+  return fallbackDark;
 }
 
 /**
@@ -256,9 +224,11 @@ export async function buildExportSvgElement(
         interactive: false,
       });
       const rootExists = state.loadedData.individuals.some((ind) => ind.id === state.currentRootId);
-      offscreenChart.updateMainId(
-        rootExists ? state.currentRootId : state.loadedData.individuals[0]!.id,
-      );
+      const effectiveRootId = rootExists
+        ? state.currentRootId
+        : state.loadedData.individuals[0]!.id;
+      const internalRootId = adapted.personToInternalId.get(effectiveRootId) ?? adapted.data[0]!.id;
+      offscreenChart.updateMainId(internalRootId);
       offscreenChart.updateTree({ initial: true, tree_position: 'fit', transition_time: 0 });
       sourceSvg = tempHost.querySelector<SVGSVGElement>('svg.main_svg');
       if (sourceSvg) {
@@ -330,6 +300,9 @@ export async function exportFamilyChart(
   format: ExportFormat,
   options?: ExportOptions,
 ): Promise<ExportResult> {
+  if (format !== 'svg' && format !== 'png' && format !== 'print-html') {
+    throw new Error(`Unsupported export format: ${format}`);
+  }
   const exportTheme: ThemeMode = format === 'print-html' ? 'light' : state.currentTheme;
   const defaultBg =
     format === 'print-html' ? '#ffffff' : exportTheme === 'dark' ? '#0f172a' : '#f8fafc';

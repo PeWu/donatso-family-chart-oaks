@@ -8,7 +8,6 @@
  */
 /// <reference types="@oaksjs/plugin/assets" />
 import {
-  createPlugin,
   type ExportFormat,
   type InitPayload,
   type OaksPluginCallbacks,
@@ -20,6 +19,7 @@ import {
 } from '@oaksjs/plugin';
 import {
   applyOaksTheme,
+  autoMountPlugin,
   createCanvasToolbar,
   createEmptyState,
   createMediaCache,
@@ -28,6 +28,7 @@ import {
   createSelectionPill,
   injectStyle,
   isCancelledError,
+  isPartialSubgraph,
   mergeSettings,
   mergeSimpleData,
   type MediaCache,
@@ -68,6 +69,7 @@ export function createDonatsoPluginCallbacks(
 
   const chartContainer = document.createElement('div');
   chartContainer.className = 'fc-chart f3';
+  chartContainer.setAttribute('role', 'region');
 
   const renderCtrl = createRenderController();
   const selectionCtrl = createRenderController();
@@ -86,6 +88,8 @@ export function createDonatsoPluginCallbacks(
   let chartInstance: Chart | null = null;
   let mountedCardStyle: CardStyleOption | null = null;
   let lastRenderedMainId: string | null = null;
+  let personToInternalId = new Map<string, string>();
+  let internalToPersonId = new Map<string, string>();
   let mediaCache: MediaCache | null = null;
   const avatarsByPersonId = new Map<string, string>();
   const resolvedSelectedPeople = new Map<string, SimpleIndividual>();
@@ -95,6 +99,14 @@ export function createDonatsoPluginCallbacks(
   let dragStart: { x: number; y: number } | null = null;
   let listenersAttached = false;
 
+  function toInternalId(personId: string | null): string | null {
+    return personId ? (personToInternalId.get(personId) ?? null) : null;
+  }
+
+  function toPersonId(internalId: string | null | undefined): string | null {
+    return internalId ? (internalToPersonId.get(internalId) ?? null) : null;
+  }
+
   function stepZoom(amount: number): void {
     const svg = chartContainer.querySelector<SVGSVGElement>('svg.main_svg');
     if (!svg) return;
@@ -102,13 +114,15 @@ export function createDonatsoPluginCallbacks(
     f3.handlers.manualZoom({ amount, svg, transition_time: 180 });
   }
 
-  // Bottom-right standard OAKS pan/zoom toolbar (−, ⤢, +) + 4th ⌖ center-on-root button
+  // Bottom-right standard OAKS pan/zoom toolbar (−, ⤢, +, ⌖)
   const initialMessages = getMessages(currentLocale);
+  chartContainer.setAttribute('aria-label', initialMessages.chartLabel);
   const toolbar = createCanvasToolbar({
     labels: {
       zoomOut: initialMessages.zoomOut,
       zoomFit: initialMessages.fitBtn,
       zoomIn: initialMessages.zoomIn,
+      center: initialMessages.centerBtn,
     },
     onZoomOut: () => stepZoom(0.8),
     onFit: () => {
@@ -116,19 +130,13 @@ export function createDonatsoPluginCallbacks(
       chartInstance?.updateTree({ tree_position: 'fit' });
     },
     onZoomIn: () => stepZoom(1.25),
+    onCenter: () => {
+      hasUserInteracted = false;
+      if (chartInstance) {
+        centerMainPreservingZoom(chartInstance, INTERACTIVE_TRANSITION_MS);
+      }
+    },
   });
-
-  const centerBtn = document.createElement('button');
-  centerBtn.type = 'button';
-  centerBtn.className = 'oaks-toolbar-btn';
-  centerBtn.textContent = '⌖';
-  centerBtn.addEventListener('click', () => {
-    hasUserInteracted = false;
-    if (chartInstance) {
-      centerMainPreservingZoom(chartInstance, INTERACTIVE_TRANSITION_MS);
-    }
-  });
-  toolbar.element.appendChild(centerBtn);
 
   // Bottom-left standard OAKS selection & re-root pill
   const selectionPill = createSelectionPill();
@@ -153,13 +161,13 @@ export function createDonatsoPluginCallbacks(
    */
   function updateChromeText(): void {
     const s = getMessages(currentLocale);
+    chartContainer.setAttribute('aria-label', s.chartLabel);
     toolbar.setLabels({
       zoomOut: s.zoomOut,
       zoomFit: s.fitBtn,
       zoomIn: s.zoomIn,
+      center: s.centerBtn,
     });
-    centerBtn.title = s.centerBtn;
-    centerBtn.setAttribute('aria-label', s.centerBtn);
 
     applyOaksTheme(currentTheme);
     syncPartialNotice();
@@ -251,8 +259,10 @@ export function createDonatsoPluginCallbacks(
       el.classList.remove('oaks-selected');
     });
     if (!currentSelectedId || currentSelectedId === currentRootId) return;
+    const selectedInternalId = toInternalId(currentSelectedId);
+    if (!selectedInternalId) return;
     chartContainer.querySelectorAll<HTMLElement | SVGElement>('.card[data-id]').forEach((el) => {
-      if (el.getAttribute('data-id') === currentSelectedId) {
+      if (el.getAttribute('data-id') === selectedInternalId) {
         el.classList.add('oaks-selected');
       }
     });
@@ -279,14 +289,16 @@ export function createDonatsoPluginCallbacks(
     hasUserInteracted = false;
     activeCtx.selectPerson(personId);
     activeCtx.setRootPerson(personId);
+    const internalId = toInternalId(personId);
     if (
       activeCtx.init.sourceInfo.isEager &&
       chartInstance &&
+      internalId &&
       loadedData.individuals.some((ind) => ind.id === personId)
     ) {
       currentRootId = personId;
       lastRenderedMainId = personId;
-      chartInstance.updateMainId(personId);
+      chartInstance.updateMainId(internalId);
       updateTreeWithPosition(chartInstance, 'main_to_middle', INTERACTIVE_TRANSITION_MS);
     }
     applySelectionHighlight();
@@ -298,7 +310,8 @@ export function createDonatsoPluginCallbacks(
    * sibling panes (such as Person Info) can inspect them without rearranging the tree.
    */
   function handleCardClick(_e: MouseEvent, d: TreeDatum): void {
-    selectPersonById(d.data.id);
+    const pid = toPersonId(d.data.id);
+    if (pid) selectPersonById(pid);
   }
 
   /**
@@ -319,7 +332,8 @@ export function createDonatsoPluginCallbacks(
     const treeData = chartInstance?.store?.getTree?.()?.data;
     if (treeData) {
       for (const d of treeData) {
-        if (d.data?.id) visibleIds.add(d.data.id);
+        const pid = toPersonId(d.data?.id);
+        if (pid) visibleIds.add(pid);
       }
     }
 
@@ -405,10 +419,11 @@ export function createDonatsoPluginCallbacks(
     syncPartialNotice();
 
     const style = getCardStyle(currentSettings);
-    if (mode === 'focus' && chartInstance && mountedCardStyle === style) {
+    const existingInternalMainId = toInternalId(effectiveMainId);
+    if (mode === 'focus' && chartInstance && mountedCardStyle === style && existingInternalMainId) {
       if (lastRenderedMainId !== effectiveMainId) {
         lastRenderedMainId = effectiveMainId;
-        chartInstance.updateMainId(effectiveMainId);
+        chartInstance.updateMainId(existingInternalMainId);
         applyTreePosition(chartInstance, position, renderOptions.transitionTime);
       }
       applySelectionHighlight();
@@ -422,6 +437,9 @@ export function createDonatsoPluginCallbacks(
       showAvatars: Boolean(currentSettings.showAvatars),
       avatarsByPersonId,
     });
+    personToInternalId = adapted.personToInternalId;
+    internalToPersonId = adapted.internalToPersonId;
+    const effectiveInternalMainId = personToInternalId.get(effectiveMainId) ?? adapted.data[0]!.id;
 
     if (mode === 'recreate' || !chartInstance || mountedCardStyle !== style) {
       chartContainer.replaceChildren();
@@ -434,11 +452,13 @@ export function createDonatsoPluginCallbacks(
         marriageLabels: adapted.marriageLabels,
         interactive: true,
         onCardClick: handleCardClick,
-        isSelectedNonRoot: (id) =>
-          Boolean(currentSelectedId && id === currentSelectedId && id !== currentRootId),
+        isSelectedNonRoot: (internalId) => {
+          const pid = toPersonId(internalId);
+          return Boolean(currentSelectedId && pid === currentSelectedId && pid !== currentRootId);
+        },
       });
       lastRenderedMainId = effectiveMainId;
-      chartInstance.updateMainId(effectiveMainId);
+      chartInstance.updateMainId(effectiveInternalMainId);
       chartInstance.updateTree({
         initial: true,
         transition_time: 0,
@@ -458,7 +478,7 @@ export function createDonatsoPluginCallbacks(
       }
       chartInstance.updateData(adapted.data);
       lastRenderedMainId = effectiveMainId;
-      chartInstance.updateMainId(effectiveMainId);
+      chartInstance.updateMainId(effectiveInternalMainId);
       applyTreePosition(chartInstance, position, renderOptions.transitionTime);
     }
 
@@ -486,45 +506,52 @@ export function createDonatsoPluginCallbacks(
       const isEager = ctx.init.sourceInfo.isEager;
       let effectiveMode = options.mode ?? 'data';
 
-      if (isEager) {
-        if (!cachedFullData) {
-          const res = await ctx.getAll({ signal: token.signal });
+      try {
+        if (isEager) {
+          if (!cachedFullData) {
+            const res = await ctx.getAll({ signal: token.signal });
+            if (!token.isCurrent()) return;
+            cachedFullData = res.data;
+            lastTruncated = isPartialSubgraph(res, ctx.init.sourceInfo);
+          }
+          loadedData = cachedFullData;
+        } else {
+          const ancGens = getDepth(currentSettings, 'ancestryDepth', 4);
+          const descGens = getDepth(currentSettings, 'progenyDepth', 3);
+          const [anc, desc, local] = await Promise.all([
+            ctx.getAncestors(
+              { personId: currentRootId, generations: ancGens },
+              { signal: token.signal },
+            ),
+            ctx.getDescendants(
+              { personId: currentRootId, generations: descGens },
+              { signal: token.signal },
+            ),
+            ctx.getPeople(
+              {
+                ids: [currentRootId],
+                depth: 1,
+                includeParents: true,
+                includeSpouses: true,
+                includeChildren: true,
+                includeSiblings: true,
+              },
+              { signal: token.signal },
+            ),
+          ]);
           if (!token.isCurrent()) return;
-          cachedFullData = res.data;
-          lastTruncated = Boolean(res.scope?.truncated || !res.complete);
+          let merged = mergeSimpleData(anc.data, desc.data);
+          merged = mergeSimpleData(merged, local.data);
+          loadedData = merged;
+          lastTruncated = [anc, desc, local].some((r) => isPartialSubgraph(r, ctx.init.sourceInfo));
+          if (effectiveMode === 'focus') effectiveMode = 'data';
         }
-        loadedData = cachedFullData;
-      } else {
-        const ancGens = getDepth(currentSettings, 'ancestryDepth', 4);
-        const descGens = getDepth(currentSettings, 'progenyDepth', 3);
-        const [anc, desc, local] = await Promise.all([
-          ctx.getAncestors(
-            { personId: currentRootId, generations: ancGens },
-            { signal: token.signal },
-          ),
-          ctx.getDescendants(
-            { personId: currentRootId, generations: descGens },
-            { signal: token.signal },
-          ),
-          ctx.getPeople(
-            {
-              ids: [currentRootId],
-              depth: 1,
-              includeParents: true,
-              includeSpouses: true,
-              includeChildren: true,
-              includeSiblings: true,
-            },
-            { signal: token.signal },
-          ),
-        ]);
-        if (!token.isCurrent()) return;
-        let merged = mergeSimpleData(loadedData, anc.data);
-        merged = mergeSimpleData(merged, desc.data);
-        merged = mergeSimpleData(merged, local.data);
-        loadedData = merged;
-        lastTruncated = [anc, desc, local].some((r) => Boolean(r.scope?.truncated || !r.complete));
-        if (effectiveMode === 'focus') effectiveMode = 'data';
+      } catch (err) {
+        if (!token.isCurrent() || isCancelledError(err)) return;
+        console.warn('donatso-family-chart-oaks: failed to load genealogy data', err);
+        showEmpty(getMessages(currentLocale).loadError);
+        noticeBanner.hide();
+        return;
       }
 
       const renderPosition = options.position ?? 'fit';
@@ -575,12 +602,26 @@ export function createDonatsoPluginCallbacks(
     dragStart = null;
   }
 
+  // Capture-phase click intercepts mini-tree icons (.card_family_tree / .mini-tree) so they
+  // route consistently through promoteToRoot instead of mutating family-chart's internal state.
+  function onChartClick(e: MouseEvent): void {
+    const target = e.target as Element | null;
+    const miniTree = target?.closest('.card_family_tree, .mini-tree');
+    if (!miniTree) return;
+    const cardEl = miniTree.closest<HTMLElement | SVGElement>('.card[data-id]');
+    const pid = toPersonId(cardEl?.getAttribute('data-id'));
+    if (!pid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    promoteToRoot(pid);
+  }
+
   // Capture-phase dblclick prevents racing with D3's dblclick.zoom handler on #f3Canvas
   function onChartDblClick(e: MouseEvent): void {
-    const cardEl = (e.target as Element | null)?.closest<HTMLElement | SVGElement>(
-      '.card[data-id]',
-    );
-    const pid = cardEl?.getAttribute('data-id');
+    const target = e.target as Element | null;
+    if (target?.closest('.f3-toggle-div')) return;
+    const cardEl = target?.closest<HTMLElement | SVGElement>('.card[data-id]');
+    const pid = toPersonId(cardEl?.getAttribute('data-id'));
     if (!pid) return;
     e.preventDefault();
     e.stopPropagation();
@@ -593,7 +634,7 @@ export function createDonatsoPluginCallbacks(
     const cardEl = (e.target as Element | null)?.closest<HTMLElement | SVGElement>(
       '.card[data-id]',
     );
-    const pid = cardEl?.getAttribute('data-id');
+    const pid = toPersonId(cardEl?.getAttribute('data-id'));
     if (!pid) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -611,6 +652,7 @@ export function createDonatsoPluginCallbacks(
     chartContainer.addEventListener('pointermove', onChartPointerMove);
     chartContainer.addEventListener('pointerup', onChartPointerEnd);
     chartContainer.addEventListener('pointercancel', onChartPointerEnd);
+    chartContainer.addEventListener('click', onChartClick, true);
     chartContainer.addEventListener('dblclick', onChartDblClick, true);
     chartContainer.addEventListener('keydown', onChartKeyDown);
     listenersAttached = true;
@@ -623,6 +665,7 @@ export function createDonatsoPluginCallbacks(
     chartContainer.removeEventListener('pointermove', onChartPointerMove);
     chartContainer.removeEventListener('pointerup', onChartPointerEnd);
     chartContainer.removeEventListener('pointercancel', onChartPointerEnd);
+    chartContainer.removeEventListener('click', onChartClick, true);
     chartContainer.removeEventListener('dblclick', onChartDblClick, true);
     chartContainer.removeEventListener('keydown', onChartKeyDown);
     listenersAttached = false;
@@ -641,6 +684,8 @@ export function createDonatsoPluginCallbacks(
       loadedData = { individuals: [], families: [] };
       lastTruncated = false;
       lastRenderedMainId = null;
+      personToInternalId.clear();
+      internalToPersonId.clear();
       noticeBanner.resetDismissed();
       hasUserInteracted = false;
       selectionCtrl.cancel();
@@ -658,10 +703,14 @@ export function createDonatsoPluginCallbacks(
       resizeObserver?.disconnect();
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => {
+          const rect = chartContainer.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
           if (hasUserInteracted || !chartInstance || !currentRootId) return;
           if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
           resizeRafId = requestAnimationFrame(() => {
             resizeRafId = null;
+            const r = chartContainer.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) return;
             if (!hasUserInteracted && chartInstance && currentRootId) {
               chartInstance.updateTree({ tree_position: 'fit', transition_time: 0 });
             }
@@ -701,9 +750,7 @@ export function createDonatsoPluginCallbacks(
       currentLocale = locale;
       updateChromeText();
       ctx.setSettingsSchema(buildSettingsSchema(locale));
-      renderChart('data', hasUserInteracted ? 'inherit' : 'main_to_middle', {
-        transitionTime: 0,
-      });
+      renderChart('data', 'inherit', { transitionTime: 0 });
     },
 
     onThemeChange(theme) {
@@ -748,17 +795,13 @@ export function createDonatsoPluginCallbacks(
       chartInstance = null;
       mountedCardStyle = null;
       lastRenderedMainId = null;
+      personToInternalId.clear();
+      internalToPersonId.clear();
       activeCtx = null;
     },
   };
 }
 
-const isVitest = Boolean(
-  (globalThis as { __vitest_worker__?: unknown; process?: { env?: { VITEST?: string } } })
-    .__vitest_worker__ ||
-  (globalThis as { process?: { env?: { VITEST?: string } } }).process?.env?.VITEST,
-);
-
-if (!isVitest && typeof document !== 'undefined' && document.getElementById('app')) {
-  createPlugin<'simple'>(createDonatsoPluginCallbacks());
+if (typeof document !== 'undefined' && document.getElementById('app')) {
+  autoMountPlugin<'simple'>(() => createDonatsoPluginCallbacks());
 }
