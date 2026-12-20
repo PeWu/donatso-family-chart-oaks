@@ -9,6 +9,7 @@
   --fc-main-outline: #0f172a;
   --fc-path-outline: #334155;
   --fc-selected-outline: var(--oaks-accent, #2563eb);
+  --fc-duplicate-outline: var(--oaks-warn-border, #d97706);
 }
 
 [data-theme='dark'] {
@@ -18,6 +19,7 @@
   --fc-unknown: #475569;
   --fc-main-outline: #f8fafc;
   --fc-path-outline: #e2e8f0;
+  --fc-duplicate-outline: #fbbf24;
 }
 
 html,
@@ -88,11 +90,6 @@ body,
   outline-offset: 2px;
 }
 
-.fc-chart.f3 div.card:focus-visible .card-inner {
-  outline: 2px solid var(--oaks-accent);
-  outline-offset: 2px;
-}
-
 .fc-chart.f3 svg.main_svg {
   width: 100%;
   height: 100%;
@@ -146,6 +143,17 @@ body,
 .fc-chart.f3 div.card.oaks-selected .card-inner {
   outline: 3px solid var(--fc-selected-outline);
   outline-offset: 2px;
+}
+
+.fc-chart.f3 .f3-card-duplicate-hover div.card-inner {
+  outline: 3px solid var(--fc-duplicate-outline);
+  outline-offset: 2px;
+}
+
+.fc-chart.f3 div.card:focus-visible .card-inner {
+  outline: 2px solid var(--oaks-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--oaks-accent-soft);
 }
 
 .fc-chart.f3 .card-label {

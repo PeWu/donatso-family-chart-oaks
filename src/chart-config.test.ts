@@ -13,9 +13,15 @@ interface CapturedCardConfig {
   onCardUpdate?: (this: Element, d: TreeDatum) => void;
   onCardClick?: (e: MouseEvent, d: TreeDatum) => void;
   linkSpouseText?: ((sp1: TreeDatum, sp2: TreeDatum) => string) | null;
+  beforeUpdate?: () => void;
 }
 
-function createMockChart(): { chart: Chart; captured: CapturedCardConfig } {
+function createMockChart(
+  treeData: Array<Partial<TreeDatum & { psx?: number; psy?: number }>> = [],
+): {
+  chart: Chart;
+  captured: CapturedCardConfig;
+} {
   const captured: CapturedCardConfig = { displays: [] };
 
   const cardApi = {
@@ -46,11 +52,18 @@ function createMockChart(): { chart: Chart; captured: CapturedCardConfig } {
     setDuplicateBranchToggle: vi.fn(),
     setSingleParentEmptyCard: vi.fn(),
     setTransitionTime: vi.fn(),
+    setBeforeUpdate: vi.fn((fn: () => void) => {
+      captured.beforeUpdate = fn;
+      return chart;
+    }),
     setLinkSpouseText: vi.fn((fn: ((sp1: TreeDatum, sp2: TreeDatum) => string) | null) => {
       captured.linkSpouseText = fn;
     }),
     setCardSvg: vi.fn(() => cardApi),
     setCardHtml: vi.fn(() => cardApi),
+    store: {
+      getTree: () => ({ data: treeData }),
+    },
   } as unknown as Chart;
 
   return { chart, captured };
@@ -141,5 +154,26 @@ describe('configureCardAndLayout', () => {
       expect(card.getAttribute('aria-label')).toBe('Anna Nowak (1920–1995)');
       expect(card.classList.contains('oaks-selected')).toBe(true);
     }
+  });
+
+  it('populates missing psx/psy via setBeforeUpdate to prevent translate(undefined, undefined)', () => {
+    const siblingNode = { x: -295, y: 0, psx: undefined, psy: undefined };
+    const progenyNode = { x: 100, y: 145, psx: 0, psy: 0 };
+    const { chart, captured } = createMockChart([siblingNode, progenyNode]);
+
+    configureCardAndLayout(chart, {
+      style: 'svg',
+      settings: DEFAULT_SETTINGS,
+      marriageLabels: new Map(),
+      interactive: true,
+    });
+
+    expect(captured.beforeUpdate).toBeTypeOf('function');
+    captured.beforeUpdate!();
+
+    expect(siblingNode.psx).toBe(-295);
+    expect(siblingNode.psy).toBe(0);
+    expect(progenyNode.psx).toBe(0);
+    expect(progenyNode.psy).toBe(0);
   });
 });

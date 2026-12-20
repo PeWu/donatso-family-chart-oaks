@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.5] - 2026-12-20
+
+- Wire zoom helpers (`updateTreeWithPosition`, `centerMainPreservingZoom`), preserve camera on locale change, and eliminate `translate(undefined, undefined)` SVG errors
+- Unblock `onInit` by running portrait hydration in the background, prioritize root and visible tree nodes, and resolve off-graph selected person names via `getPeople`
+- Adopt `@oaksjs/plugin@^0.1.5` (`mergeSettings`), polish HTML card focus/duplicate-hover outlines, add `PLUGIN_README.pl.md`, and add protocol lifecycle tests
+
 ## [0.1.4] - 2026-12-20
 
 - Add keyboard navigation (`Tab`/`Enter`/`Space`) on person cards, capture-phase double-click re-rooting, and localized `N.N.` fallback

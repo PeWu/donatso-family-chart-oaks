@@ -1,4 +1,4 @@
-Interactive D3.js family tree visualization powered by **[donatso/family-chart](https://github.com/donatso/family-chart)** (MIT, Copyright © 2021 Donat Soric) for offline OAKS v1 hosts.
+Interactive D3.js family tree visualization powered by **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC, Copyright © 2021 Donat Soric) for offline OAKS v1 hosts.
 
 ### Highlights
 

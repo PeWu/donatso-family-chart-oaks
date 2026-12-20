@@ -44,6 +44,22 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
   chart.setSingleParentEmptyCard(false);
   chart.setTransitionTime(interactive ? INTERACTIVE_TRANSITION_MS : 0);
 
+  // Guard against upstream family-chart leaving psx/psy undefined on sibling nodes,
+  // which otherwise produces `transform="translate(undefined, undefined)"` on card enter.
+  if (typeof chart.setBeforeUpdate === 'function') {
+    chart.setBeforeUpdate(() => {
+      const tree = chart.store?.getTree?.();
+      if (!tree?.data) return;
+      for (const d of tree.data) {
+        const node = d as TreeDatum & { psx?: number; psy?: number };
+        if (!Number.isFinite(node.x)) node.x = 0;
+        if (!Number.isFinite(node.y)) node.y = 0;
+        if (!Number.isFinite(node.psx)) node.psx = node.x;
+        if (!Number.isFinite(node.psy)) node.psy = node.y;
+      }
+    });
+  }
+
   // family-chart's linkSpouseText positions labels for vertical orientation only
   if (settings.showMarriageYears && orient === 'vertical') {
     chart.setLinkSpouseText((sp1: TreeDatum, sp2: TreeDatum) => {
