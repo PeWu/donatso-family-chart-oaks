@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3] - 2026-12-20
+
+- Fix selected person card styling so SVG text no longer inherits a blue stroke outline
+
 ## [0.1.2] - 2026-12-20
 
 - Fix erratic zoom in/out when clicking individuals

@@ -137,16 +137,23 @@ body,
   font-weight: 500;
 }
 
+.fc-chart.f3 svg.main_svg .card-outline {
+  fill: none;
+}
+
 .fc-chart.f3 .card-main-outline {
   stroke: var(--fc-main-outline);
   stroke-width: 3px;
 }
 
-.fc-chart.f3 .card.oaks-selected .card-outline,
-.fc-chart.f3 .card.oaks-selected .card-inner {
-  outline: 3px solid var(--fc-selected-outline);
+.fc-chart.f3 svg.main_svg .card.oaks-selected .card-outline {
   stroke: var(--fc-selected-outline);
-  stroke-width: 3px;
+  stroke-width: 6px;
+}
+
+.fc-chart.f3 div.card.oaks-selected .card-inner {
+  outline: 3px solid var(--fc-selected-outline);
+  outline-offset: 2px;
 }
 
 .fc-chart.f3 .card_cont .card-inner {
