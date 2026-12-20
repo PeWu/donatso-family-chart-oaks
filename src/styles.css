@@ -1,3 +1,58 @@
+:root {
+  color-scheme: light;
+  --oaks-bg: #ffffff;
+  --oaks-canvas: #f8fafc;
+  --oaks-surface: rgba(255, 255, 255, 0.94);
+  --oaks-surface-hover: #f1f5f9;
+  --oaks-text: #0f172a;
+  --oaks-text-muted: #64748b;
+  --oaks-border: #e2e8f0;
+  --oaks-border-strong: #cbd5e1;
+  --oaks-accent: #2563eb;
+  --oaks-accent-soft: rgba(37, 99, 235, 0.14);
+  --oaks-accent-text: #1d4ed8;
+  --oaks-shadow: 0 2px 12px rgba(15, 23, 42, 0.1);
+  --oaks-info-bg: #eff6ff;
+  --oaks-info-border: #bfdbfe;
+  --oaks-info-text: #1e40af;
+  --oaks-radius: 8px;
+
+  --fc-bg: var(--oaks-canvas);
+  --fc-fg: var(--oaks-text);
+  --fc-link: #94a3b8;
+  --fc-male: #3b6e8c;
+  --fc-female: #a85b6d;
+  --fc-unknown: #64748b;
+  --fc-card-text: #ffffff;
+  --fc-main-outline: #0f172a;
+  --fc-selected-outline: var(--oaks-accent);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --oaks-bg: #0f172a;
+  --oaks-canvas: #0f172a;
+  --oaks-surface: rgba(30, 41, 59, 0.94);
+  --oaks-surface-hover: #334155;
+  --oaks-text: #f1f5f9;
+  --oaks-text-muted: #94a3b8;
+  --oaks-border: #334155;
+  --oaks-border-strong: #475569;
+  --oaks-accent: #60a5fa;
+  --oaks-accent-soft: rgba(96, 165, 250, 0.2);
+  --oaks-accent-text: #93c5fd;
+  --oaks-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  --oaks-info-bg: #172554;
+  --oaks-info-border: #1d4ed8;
+  --oaks-info-text: #bfdbfe;
+
+  --fc-link: #64748b;
+  --fc-male: #4a7c9b;
+  --fc-female: #b46474;
+  --fc-unknown: #475569;
+  --fc-main-outline: #f8fafc;
+}
+
 html,
 body,
 #app {
@@ -6,6 +61,8 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
+  background: var(--fc-bg);
+  color: var(--fc-fg);
   font-family:
     system-ui,
     -apple-system,
@@ -21,32 +78,6 @@ body,
   height: 100%;
   background: var(--fc-bg);
   color: var(--fc-fg);
-
-  --fc-bg: #f8fafc;
-  --fc-fg: #0f172a;
-  --fc-link: #94a3b8;
-  --fc-male: #3b6e8c;
-  --fc-female: #a85b6d;
-  --fc-unknown: #64748b;
-  --fc-card-text: #ffffff;
-  --fc-main-outline: #0f172a;
-  --fc-selected-outline: #f59e0b;
-  --fc-surface: rgba(255, 255, 255, 0.92);
-  --fc-border: rgba(15, 23, 42, 0.14);
-}
-
-.fc-root.theme-dark {
-  --fc-bg: #0f172a;
-  --fc-fg: #f1f5f9;
-  --fc-link: #64748b;
-  --fc-male: #4a7c9b;
-  --fc-female: #b46474;
-  --fc-unknown: #475569;
-  --fc-card-text: #ffffff;
-  --fc-main-outline: #f8fafc;
-  --fc-selected-outline: #fbbf24;
-  --fc-surface: rgba(30, 41, 59, 0.92);
-  --fc-border: rgba(148, 163, 184, 0.25);
 }
 
 .fc-chart.f3 {
@@ -126,60 +157,138 @@ body,
   color: var(--fc-card-text);
 }
 
-.fc-toolbar {
+/* Standard OAKS Canvas Chrome */
+
+.oaks-toolbar {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--oaks-radius);
+  background: var(--oaks-surface);
+  border: 1px solid var(--oaks-border-strong);
+  box-shadow: var(--oaks-shadow);
+}
+
+.oaks-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--oaks-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.oaks-toolbar-btn:hover {
+  background: var(--oaks-surface-hover);
+}
+
+.oaks-toolbar-btn:focus-visible,
+.oaks-pill-btn:focus-visible,
+.oaks-notice-close:focus-visible {
+  outline: 2px solid var(--oaks-accent);
+  outline-offset: 1px;
+}
+
+.oaks-selection-pill {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(380px, calc(100% - 190px));
+  padding: 6px 10px;
+  border-radius: var(--oaks-radius);
+  background: var(--oaks-surface);
+  border: 1px solid var(--oaks-border-strong);
+  box-shadow: var(--oaks-shadow);
+  color: var(--oaks-text);
+  font-size: 12.5px;
+}
+
+.oaks-pill-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.oaks-pill-btn {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--oaks-accent);
+  background: var(--oaks-accent-soft);
+  color: var(--oaks-accent-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.oaks-pill-btn:hover {
+  background: var(--oaks-accent);
+  color: #ffffff;
+}
+
+.oaks-notice {
   position: absolute;
   top: 12px;
-  right: 12px;
+  left: 14px;
   z-index: 20;
-  display: flex;
-  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100% - 28px));
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--oaks-radius);
+  background: var(--oaks-info-bg);
+  border: 1px solid var(--oaks-info-border);
+  color: var(--oaks-info-text);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: var(--oaks-shadow);
 }
 
-.fc-btn {
-  background: var(--fc-surface);
-  color: var(--fc-fg);
-  border: 1px solid var(--fc-border);
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 500;
+.oaks-notice-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
+  flex-shrink: 0;
 }
 
-.fc-btn:hover {
-  border-color: var(--fc-male);
+.oaks-notice-close:hover {
+  background: rgba(128, 128, 128, 0.18);
 }
 
-.fc-banner {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 20;
-  background: var(--fc-surface);
-  color: var(--fc-fg);
-  border: 1px solid var(--fc-border);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 12px;
-  max-width: min(440px, calc(100% - 24px));
-  backdrop-filter: blur(6px);
-}
-
-.fc-empty {
+.oaks-empty {
   position: absolute;
   inset: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--fc-fg);
-  opacity: 0.72;
+  color: var(--oaks-text-muted);
   font-size: 14px;
   padding: 24px;
   text-align: center;
   pointer-events: none;
-}
-
-.fc-empty[hidden] {
-  display: none !important;
 }

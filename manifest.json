@@ -2,6 +2,12 @@
   "id": "donatso-family-chart-oaks",
   "title": "Donatso Family Chart",
   "description": "Interactive D3.js family tree visualization powered by donatso/family-chart: smooth animated re-centering, SVG and HTML card styles, portrait avatars, marriage labels, sibling views, and SVG/PNG/print exports.",
+  "locales": {
+    "pl": {
+      "title": "Drzewo rodzinne Donatso",
+      "description": "Interaktywna wizualizacja drzewa rodzinnego D3.js oparta na donatso/family-chart: płynne animowane wyśrodkowanie, style kart SVG i HTML, portrety, etykiety małżeństw, widok rodzeństwa oraz eksport do SVG, PNG i druku."
+    }
+  },
   "author": "Przemek Wiech (wrapping donatso/family-chart)",
   "homepageUrl": "https://github.com/PeWu/donatso-family-chart-oaks",
   "protocolVersion": "1",

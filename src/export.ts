@@ -108,7 +108,8 @@ export async function buildExportSvgElement(
   // If currently rendering HTML cards, render a clean offscreen SVG snapshot with CardSvg
   if (!sourceSvg) {
     tempHost = document.createElement('div');
-    tempHost.className = `fc-root fc-chart f3${effectiveTheme === 'dark' ? ' theme-dark' : ''}`;
+    tempHost.className = 'fc-root fc-chart f3';
+    tempHost.dataset.theme = effectiveTheme;
     tempHost.style.position = 'fixed';
     tempHost.style.left = '-99999px';
     tempHost.style.top = '0';

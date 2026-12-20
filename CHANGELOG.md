@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-20
+
+- Fix erratic zoom in/out when clicking individuals
+- Single-click selects a person; double-click or the bottom-left selection pill re-roots the chart
+- Move pan/zoom controls to the bottom-right toolbar (−, ⤢, +, ⌖) and add ResizeObserver auto-refit
+- Adopt `--oaks-*` light/dark tokens, dismissible top-left partial-source banner, Sentence-case settings, and Polish manifest metadata
+
 ## [0.1.0] - 2026-12-16
 
 - Initial standalone OAKS v1 release wrapping donatso/family-chart

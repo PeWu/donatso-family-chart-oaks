@@ -146,7 +146,7 @@ describe('settings helpers', () => {
     const en = buildSettingsSchema('en-US');
     const pl = buildSettingsSchema('pl-PL');
     expect(en.sections).toHaveLength(2);
-    expect(en.sections[0]?.title).toBe('Tree Layout');
+    expect(en.sections[0]?.title).toBe('Tree layout');
     expect(pl.sections[0]?.title).toBe('Układ drzewa');
   });
 });

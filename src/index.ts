@@ -27,7 +27,7 @@ import * as f3 from 'family-chart';
 import type { Chart, TreeDatum } from 'family-chart';
 import familyChartCss from 'family-chart/styles/family-chart.css';
 import { simpleDataToFamilyChart } from './adapter.js';
-import { configureCardAndLayout, INTERACTIVE_TRANSITION_MS } from './chart-config.js';
+import { configureCardAndLayout } from './chart-config.js';
 import { exportFamilyChart } from './export.js';
 import { getMessages } from './i18n.js';
 import {
@@ -38,7 +38,6 @@ import {
   type CardStyleOption,
 } from './settings.js';
 import pluginCss from './styles.css';
-import { centerMainPreservingZoom, configureChartZoom, updateTreeWithPosition } from './zoom.js';
 
 // Inject bundled upstream CSS + plugin theme overrides once
 injectStyle(familyChartCss, 'oaks-family-chart-upstream-css');
@@ -51,23 +50,48 @@ rootEl.className = 'fc-root';
 const chartContainer = document.createElement('div');
 chartContainer.className = 'fc-chart f3';
 
+// Bottom-right standard OAKS pan/zoom toolbar (−, ⤢, +, ⌖)
 const toolbar = document.createElement('div');
-toolbar.className = 'fc-toolbar';
-const fitBtn = document.createElement('button');
-fitBtn.className = 'fc-btn';
-const centerBtn = document.createElement('button');
-centerBtn.className = 'fc-btn';
-toolbar.append(fitBtn, centerBtn);
+toolbar.className = 'oaks-toolbar';
 
+const zoomOutBtn = document.createElement('button');
+zoomOutBtn.type = 'button';
+zoomOutBtn.className = 'oaks-toolbar-btn';
+zoomOutBtn.textContent = '−';
+
+const fitBtn = document.createElement('button');
+fitBtn.type = 'button';
+fitBtn.className = 'oaks-toolbar-btn';
+fitBtn.textContent = '⤢';
+
+const zoomInBtn = document.createElement('button');
+zoomInBtn.type = 'button';
+zoomInBtn.className = 'oaks-toolbar-btn';
+zoomInBtn.textContent = '+';
+
+const centerBtn = document.createElement('button');
+centerBtn.type = 'button';
+centerBtn.className = 'oaks-toolbar-btn';
+centerBtn.textContent = '⌖';
+
+toolbar.append(zoomOutBtn, fitBtn, zoomInBtn, centerBtn);
+
+// Bottom-left standard OAKS selection & re-root pill
+const selectionPill = document.createElement('div');
+selectionPill.className = 'oaks-selection-pill';
+selectionPill.hidden = true;
+
+// Top-left standard dismissible OAKS partial-source notice
 const partialBanner = document.createElement('div');
-partialBanner.className = 'fc-banner';
+partialBanner.className = 'oaks-notice';
+partialBanner.setAttribute('role', 'status');
 partialBanner.hidden = true;
 
 const emptyOverlay = document.createElement('div');
-emptyOverlay.className = 'fc-empty';
+emptyOverlay.className = 'oaks-empty';
 emptyOverlay.hidden = true;
 
-rootEl.append(chartContainer, toolbar, partialBanner, emptyOverlay);
+rootEl.append(chartContainer, toolbar, selectionPill, partialBanner, emptyOverlay);
 app.replaceChildren(rootEl);
 
 const renderCtrl = createRenderController();
@@ -81,6 +105,8 @@ let currentSelectedId: string | null = null;
 let cachedFullData: SimpleData | null = null;
 let loadedData: SimpleData = { individuals: [], families: [] };
 let lastTruncated = false;
+let noticeDismissed = false;
+let hasUserInteracted = false;
 
 let chartInstance: Chart | null = null;
 let mountedCardStyle: CardStyleOption | null = null;
@@ -88,16 +114,92 @@ let lastRenderedMainId: string | null = null;
 let mediaCache: MediaCache | null = null;
 const avatarsByPersonId = new Map<string, string>();
 let activeCtx: OaksPluginContext<'simple'> | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 /**
- * Updates localized button/banner copy and dark-mode class on the root container.
+ * Applies the active light/dark theme to `<html>` (`data-theme` + `color-scheme`).
+ */
+function applyTheme(theme: ThemeMode): void {
+  const mode: ThemeMode = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = mode;
+  document.documentElement.style.colorScheme = mode;
+}
+
+/**
+ * Updates localized toolbar tooltips/aria-labels and the dismissible partial-source notice.
  */
 function updateChromeText(): void {
   const s = getMessages(currentLocale);
-  fitBtn.textContent = s.fitBtn;
-  centerBtn.textContent = s.centerBtn;
-  partialBanner.textContent = s.partialNotice;
-  rootEl.classList.toggle('theme-dark', currentTheme === 'dark');
+  zoomOutBtn.title = s.zoomOut;
+  zoomOutBtn.setAttribute('aria-label', s.zoomOut);
+  fitBtn.title = s.fitBtn;
+  fitBtn.setAttribute('aria-label', s.fitBtn);
+  zoomInBtn.title = s.zoomIn;
+  zoomInBtn.setAttribute('aria-label', s.zoomIn);
+  centerBtn.title = s.centerBtn;
+  centerBtn.setAttribute('aria-label', s.centerBtn);
+
+  applyTheme(currentTheme);
+  syncPartialNotice();
+  syncSelectionPill();
+}
+
+/**
+ * Shows or hides the dismissible top-left partial-source notice banner.
+ */
+function syncPartialNotice(): void {
+  const s = getMessages(currentLocale);
+  if (!lastTruncated || noticeDismissed || !currentRootId || loadedData.individuals.length === 0) {
+    partialBanner.hidden = true;
+    return;
+  }
+  partialBanner.replaceChildren();
+  const textEl = document.createElement('span');
+  textEl.textContent = s.partialNotice;
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'oaks-notice-close';
+  closeBtn.textContent = '×';
+  closeBtn.title = s.dismissNotice;
+  closeBtn.setAttribute('aria-label', s.dismissNotice);
+  closeBtn.addEventListener('click', () => {
+    noticeDismissed = true;
+    partialBanner.hidden = true;
+  });
+  partialBanner.append(textEl, closeBtn);
+  partialBanner.hidden = false;
+}
+
+/**
+ * Syncs the bottom-left selection pill with the currently selected non-root person.
+ */
+function syncSelectionPill(): void {
+  const s = getMessages(currentLocale);
+  if (!currentSelectedId || currentSelectedId === currentRootId) {
+    selectionPill.hidden = true;
+    selectionPill.replaceChildren();
+    return;
+  }
+  const person = loadedData.individuals.find((ind) => ind.id === currentSelectedId);
+  if (!person) {
+    selectionPill.hidden = true;
+    selectionPill.replaceChildren();
+    return;
+  }
+
+  selectionPill.replaceChildren();
+  const labelEl = document.createElement('span');
+  labelEl.className = 'oaks-pill-label';
+  labelEl.textContent = person.name.full?.trim() || person.id;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'oaks-pill-btn';
+  btn.textContent = s.setRoot;
+  btn.addEventListener('click', () => promoteToRoot(person.id));
+
+  selectionPill.append(labelEl, btn);
+  selectionPill.hidden = false;
 }
 
 /**
@@ -114,6 +216,7 @@ function showEmpty(message: string | null): void {
     emptyOverlay.textContent = message;
     chartContainer.style.visibility = 'hidden';
     toolbar.hidden = true;
+    selectionPill.hidden = true;
   }
 }
 
@@ -133,27 +236,36 @@ function applySelectionHighlight(): void {
 }
 
 /**
- * Handles clicks on any person card: notifies the host of selection and root changes,
- * and immediately animates re-centering on eager datasets.
+ * Promotes `personId` to the active root person, notifies the host shell, and animates
+ * re-centering immediately on eager datasets.
+ */
+function promoteToRoot(personId: string): void {
+  if (!activeCtx || personId === currentRootId) return;
+  currentSelectedId = personId;
+  currentRootId = personId;
+  hasUserInteracted = false;
+  activeCtx.selectPerson(personId);
+  activeCtx.setRootPerson(personId);
+  if (activeCtx.init.sourceInfo.isEager && chartInstance) {
+    lastRenderedMainId = personId;
+    chartInstance.updateMainId(personId);
+    chartInstance.updateTree({ tree_position: 'main_to_middle' });
+  }
+  applySelectionHighlight();
+  syncSelectionPill();
+}
+
+/**
+ * Handles single clicks on any person card: selects the person without re-rooting so
+ * sibling panes (such as Person Info) can inspect them without rearranging the tree.
  */
 function handleCardClick(_e: MouseEvent, d: TreeDatum): void {
   const clickedId = d.data.id;
   if (!clickedId || !activeCtx) return;
   currentSelectedId = clickedId;
   activeCtx.selectPerson(clickedId);
-  if (clickedId !== currentRootId) {
-    currentRootId = clickedId;
-    activeCtx.setRootPerson(clickedId);
-    // Immediately animate focus on eager sources for responsive UX
-    if (activeCtx.init.sourceInfo.isEager && chartInstance) {
-      lastRenderedMainId = clickedId;
-      chartInstance.updateMainId(clickedId);
-      updateTreeWithPosition(chartInstance, 'main_to_middle', INTERACTIVE_TRANSITION_MS);
-      applySelectionHighlight();
-    }
-  } else {
-    applySelectionHighlight();
-  }
+  applySelectionHighlight();
+  syncSelectionPill();
 }
 
 /**
@@ -198,10 +310,12 @@ function renderChart(
   const s = getMessages(currentLocale);
   if (!currentRootId) {
     showEmpty(s.noRoot);
+    syncPartialNotice();
     return;
   }
   if (loadedData.individuals.length === 0) {
     showEmpty(s.empty);
+    syncPartialNotice();
     return;
   }
 
@@ -209,16 +323,17 @@ function renderChart(
   const effectiveMainId = rootExists ? currentRootId : loadedData.individuals[0]!.id;
 
   showEmpty(null);
-  partialBanner.hidden = !lastTruncated;
+  syncPartialNotice();
 
   const style = getCardStyle(currentSettings);
   if (mode === 'focus' && chartInstance && mountedCardStyle === style) {
     if (lastRenderedMainId !== effectiveMainId) {
       lastRenderedMainId = effectiveMainId;
       chartInstance.updateMainId(effectiveMainId);
-      updateTreeWithPosition(chartInstance, position, INTERACTIVE_TRANSITION_MS);
+      chartInstance.updateTree({ tree_position: position });
     }
     applySelectionHighlight();
+    syncSelectionPill();
     return;
   }
 
@@ -232,7 +347,6 @@ function renderChart(
   if (mode === 'recreate' || !chartInstance || mountedCardStyle !== style) {
     chartContainer.replaceChildren();
     chartInstance = f3.createChart(chartContainer, adapted.data);
-    configureChartZoom(chartInstance);
     mountedCardStyle = style;
     configureCardAndLayout(chartInstance, {
       style,
@@ -250,31 +364,11 @@ function renderChart(
     chartInstance.updateData(adapted.data);
     lastRenderedMainId = effectiveMainId;
     chartInstance.updateMainId(effectiveMainId);
-    updateTreeWithPosition(chartInstance, position, INTERACTIVE_TRANSITION_MS);
+    chartInstance.updateTree({ tree_position: position });
   }
 
   applySelectionHighlight();
-}
-
-/**
- * Updates portrait images in place without recreating the chart or disturbing
- * the user's current zoom and pan transform.
- */
-function refreshAvatarsInPlace(): void {
-  const style = getCardStyle(currentSettings);
-  if (!chartInstance || mountedCardStyle !== style || loadedData.individuals.length === 0) {
-    renderChart('recreate', 'fit');
-    return;
-  }
-  const adapted = simpleDataToFamilyChart(loadedData, {
-    locale: currentLocale,
-    showDates: Boolean(currentSettings.showDates),
-    showAvatars: Boolean(currentSettings.showAvatars),
-    avatarsByPersonId,
-  });
-  chartInstance.updateData(adapted.data);
-  chartInstance.updateTree({ tree_position: 'inherit', transition_time: 0 });
-  applySelectionHighlight();
+  syncSelectionPill();
 }
 
 /**
@@ -339,23 +433,55 @@ async function loadAndRender(
 
     renderChart(effectiveMode, options.position ?? 'fit');
 
-    // Hydrate portraits asynchronously and update cards in place without resetting zoom
+    // Hydrate portraits asynchronously and re-render cards once new avatars arrive
     const gotNewAvatars = await hydrateAvatars(loadedData, ctx, token.signal);
     if (gotNewAvatars && token.isCurrent()) {
-      refreshAvatarsInPlace();
+      renderChart('recreate', options.position ?? 'fit');
     }
   });
 }
 
+function stepZoom(amount: number): void {
+  const svg = chartContainer.querySelector<SVGSVGElement>('svg.main_svg');
+  if (!svg) return;
+  hasUserInteracted = true;
+  f3.handlers.manualZoom({ amount, svg, transition_time: 180 });
+}
+
+zoomOutBtn.onclick = () => stepZoom(0.8);
+zoomInBtn.onclick = () => stepZoom(1.25);
 fitBtn.onclick = () => {
+  hasUserInteracted = false;
   chartInstance?.updateTree({ tree_position: 'fit' });
 };
-
 centerBtn.onclick = () => {
-  if (chartInstance) {
-    centerMainPreservingZoom(chartInstance, INTERACTIVE_TRANSITION_MS);
-  }
+  hasUserInteracted = false;
+  chartInstance?.updateTree({ tree_position: 'main_to_middle' });
 };
+
+// Track manual pan/wheel so ResizeObserver only auto-refits before manual camera moves
+chartContainer.addEventListener(
+  'wheel',
+  () => {
+    hasUserInteracted = true;
+  },
+  { passive: true },
+);
+chartContainer.addEventListener('pointerdown', (e) => {
+  if (!(e.target as Element | null)?.closest('.card')) {
+    hasUserInteracted = true;
+  }
+});
+
+// Double-clicking a person card promotes them to the chart root (matching OAKS canvas UX)
+chartContainer.addEventListener('dblclick', (e) => {
+  const cardEl = (e.target as Element | null)?.closest<HTMLElement | SVGElement>('[data-id]');
+  const pid = cardEl?.getAttribute('data-id');
+  if (!pid) return;
+  e.stopPropagation();
+  window.getSelection()?.removeAllRanges();
+  promoteToRoot(pid);
+});
 
 createPlugin<'simple'>({
   async onInit(init: InitPayload, ctx: OaksPluginContext<'simple'>) {
@@ -368,7 +494,17 @@ createPlugin<'simple'>({
     cachedFullData = null;
     loadedData = { individuals: [], families: [] };
     lastRenderedMainId = null;
+    noticeDismissed = false;
+    hasUserInteracted = false;
     avatarsByPersonId.clear();
+
+    resizeObserver?.disconnect();
+    resizeObserver = new ResizeObserver(() => {
+      if (!hasUserInteracted && chartInstance && currentRootId) {
+        chartInstance.updateTree({ tree_position: 'fit' });
+      }
+    });
+    resizeObserver.observe(chartContainer);
 
     updateChromeText();
     await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
@@ -381,16 +517,19 @@ createPlugin<'simple'>({
 
   async onRootPersonChange(personId, ctx) {
     currentRootId = personId;
+    hasUserInteracted = false;
     await loadAndRender(ctx, { mode: 'focus', position: 'main_to_middle' });
   },
 
   onSelectedPersonChange(personId) {
     currentSelectedId = personId;
     applySelectionHighlight();
+    syncSelectionPill();
   },
 
   async onSettingsChange(nextSettings, ctx) {
     currentSettings = { ...DEFAULT_SETTINGS, ...nextSettings };
+    hasUserInteracted = false;
     await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
   },
 
@@ -403,7 +542,7 @@ createPlugin<'simple'>({
 
   onThemeChange(theme) {
     currentTheme = theme;
-    updateChromeText();
+    applyTheme(theme);
   },
 
   async onExport(format, options) {
@@ -425,6 +564,8 @@ createPlugin<'simple'>({
 
   onDestroy() {
     renderCtrl.cancel();
+    resizeObserver?.disconnect();
+    resizeObserver = null;
     mediaCache?.clear();
     mediaCache = null;
     avatarsByPersonId.clear();
