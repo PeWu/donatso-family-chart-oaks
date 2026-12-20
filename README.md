@@ -8,11 +8,11 @@ Interactive D3.js family tree chart plugin for [OAKS v1](https://github.com/PeWu
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **v0.1.0 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v0.1.0/manifest.json
+- **v0.1.3 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v0.1.3/manifest.json
 
 ## Features
 
-- **Smooth animated re-centering:** Click any person card to select and smoothly focus the tree around them, with Fit and Center viewport controls
+- **Smooth animated navigation & keyboard support:** Single-click (or `Space`) any person card to select them for sibling panes, double-click (or `Enter` / the selection pill) to smoothly re-root the tree around them, with Zoom, Fit, and Center viewport controls
 - **4 card styles & 2 orientations:** Vector Cards (SVG), Card + Circle Avatar, Circle Avatar, and Compact Rectangle in vertical or horizontal layout
 - **Configurable genealogy depth:** Independent ancestor and descendant generation limits, optional sibling display, duplicate-branch toggles, mini-tree indicators, marriage year labels, and portrait avatars
 - **Interactive themes & exports:** Light/dark theme support, EN/PL localization, bounded remote neighborhood queries, and standalone SVG, PNG, and printable HTML exports

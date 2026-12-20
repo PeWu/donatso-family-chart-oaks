@@ -32,6 +32,9 @@ export const I18N = {
     noRoot: 'Select a person to display the family chart.',
     empty: 'No family members to display.',
     partialNotice: 'Showing a bounded neighborhood from a remote data source.',
+    unknownName: 'N.N.',
+    marriagePrefix: 'm. ',
+    exportTitle: 'Donatso Family Chart',
   },
   pl: {
     layoutSection: 'Układ drzewa',
@@ -61,6 +64,9 @@ export const I18N = {
     noRoot: 'Wybierz osobę, aby wyświetlić drzewo rodzinne.',
     empty: 'Brak osób do wyświetlenia.',
     partialNotice: 'Wyświetlanie ograniczonego otoczenia ze zdalnego źródła danych.',
+    unknownName: 'N.N.',
+    marriagePrefix: 'śl. ',
+    exportTitle: 'Drzewo rodzinne Donatso',
   },
 } as const;
 

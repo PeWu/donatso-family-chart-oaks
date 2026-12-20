@@ -5,7 +5,7 @@
 import type { SettingsValues } from '@oaksjs/plugin';
 import { escapeHtml, escapeXml } from '@oaksjs/plugin/helpers';
 import type { Chart, TreeDatum } from 'family-chart';
-import { spousePairKey, type FamilyChartDatum } from './adapter.js';
+import { spousePairKey, type FamilyChartDatum, type FamilyChartPersonFields } from './adapter.js';
 import { getDepth, getOrientation, type CardStyleOption } from './settings.js';
 
 export const INTERACTIVE_TRANSITION_MS = 450;
@@ -56,10 +56,16 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
   const showDates = Boolean(settings.showDates);
   const showMiniTree = Boolean(settings.showMiniTree);
 
-  const attachSelectionHook = (el: Element, d: TreeDatum) => {
+  const enhanceCardElement = (el: Element, d: TreeDatum) => {
     const cardEl = el.querySelector('.card');
     if (!cardEl) return;
+    const person = d.data.data as Partial<FamilyChartPersonFields>;
+    const name = person.fullName || d.data.id;
+    const ariaLabel = person.lifespan ? `${name} (${person.lifespan})` : name;
     cardEl.setAttribute('data-id', d.data.id);
+    cardEl.setAttribute('tabindex', '0');
+    cardEl.setAttribute('role', 'button');
+    cardEl.setAttribute('aria-label', ariaLabel);
     cardEl.classList.toggle('oaks-selected', Boolean(isSelectedNonRoot?.(d.data.id)));
   };
 
@@ -89,7 +95,7 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
     if (interactive) {
       if (onCardClick) cardSvg.setOnCardClick(onCardClick);
       cardSvg.setOnCardUpdate(function (this: Element, d: TreeDatum) {
-        attachSelectionHook(this, d);
+        enhanceCardElement(this, d);
       });
     }
   } else {
@@ -110,7 +116,7 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
       if (onCardClick) cardHtml.setOnCardClick(onCardClick);
       cardHtml.setOnHoverPathToMain();
       cardHtml.setOnCardUpdate(function (this: Element, d: TreeDatum) {
-        attachSelectionHook(this, d);
+        enhanceCardElement(this, d);
       });
     }
   }

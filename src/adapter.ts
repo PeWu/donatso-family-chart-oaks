@@ -1,16 +1,15 @@
 /**
  * Adapter translating OAKS `SimpleData` into `family-chart`'s `Datum[]` graph format,
- * including symmetric relationship normalization and localized marriage labels.
+ * including symmetric relationship normalization, cycle/parent-count guards, and
+ * localized marriage labels.
  */
-import { formatLifespan, formatYear, indexSimpleData } from '@oaksjs/plugin/helpers';
+import { escapeXml, formatLifespan, formatYear, indexSimpleData } from '@oaksjs/plugin/helpers';
 import type { SimpleData, SimpleIndividual } from '@oaksjs/plugin/types';
 import type { Data, Datum } from 'family-chart';
+import { getMessages } from './i18n.js';
 
 export interface FamilyChartPersonFields {
   gender: 'M' | 'F';
-  rawSex: 'M' | 'F' | 'X' | 'U';
-  firstName: string;
-  lastName: string;
   fullName: string;
   lifespan: string;
   birthPlace: string;
@@ -30,7 +29,7 @@ export interface FamilyChartDatum extends Datum {
 
 export interface AdaptedFamilyChartData {
   data: Data;
-  /** Keyed by canonical sorted pair `"idA|idB"` -> formatted marriage year/label. */
+  /** Keyed by canonical sorted pair `"idA|idB"` -> formatted, XML-safe marriage year/label. */
   marriageLabels: Map<string, string>;
 }
 
@@ -49,28 +48,44 @@ export function spousePairKey(idA: string, idB: string): string {
 }
 
 /**
- * Splits a `SimpleIndividual`'s name fields into first name, last name, and full display name.
+ * Resolves a human-readable display name for an individual:
+ * prefers `name.full`, falls back to joining `given` + `surname`, and finally
+ * to the localized `N.N.` placeholder rather than exposing raw internal IDs.
  */
-function splitNameParts(ind: SimpleIndividual): {
-  firstName: string;
-  lastName: string;
-  fullName: string;
-} {
-  const fullName = ind.name.full?.trim() || ind.id;
+export function formatPersonDisplayName(ind: SimpleIndividual, locale = 'en'): string {
+  const full = ind.name.full?.trim();
+  if (full) return full;
   const given = ind.name.given?.trim() ?? '';
   const surname = ind.name.surname?.trim() ?? '';
-  if (given || surname) {
-    return { firstName: given, lastName: surname, fullName };
+  const joined = [given, surname].filter(Boolean).join(' ').trim();
+  if (joined) return joined;
+  return getMessages(locale).unknownName;
+}
+
+/**
+ * Returns `true` when `candidateAncestor` is already reachable by walking upward
+ * through `parentsMap` starting at `nodeId`. Used to prevent ancestor-descendant cycles.
+ */
+function isAncestor(
+  candidateAncestor: string,
+  nodeId: string,
+  parentsMap: ReadonlyMap<string, ReadonlySet<string>>,
+): boolean {
+  const visited = new Set<string>();
+  const stack = [nodeId];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (current === candidateAncestor) return true;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    const parents = parentsMap.get(current);
+    if (parents) {
+      for (const parentId of parents) {
+        if (!visited.has(parentId)) stack.push(parentId);
+      }
+    }
   }
-  const tokens = fullName.split(/\s+/).filter(Boolean);
-  if (tokens.length <= 1) {
-    return { firstName: fullName, lastName: '', fullName };
-  }
-  return {
-    firstName: tokens.slice(0, -1).join(' '),
-    lastName: tokens[tokens.length - 1] ?? '',
-    fullName,
-  };
+  return false;
 }
 
 /**
@@ -79,6 +94,7 @@ function splitNameParts(ind: SimpleIndividual): {
  * - Every referenced ID in `rels.parents`, `rels.spouses`, and `rels.children`
  *   exists in the output array (unfetched frontier IDs are omitted safely).
  * - Relationships are symmetric (parent <-> child, spouse <-> spouse).
+ * - Each individual has at most 2 parents and no ancestor-descendant cycles exist.
  * - Only verified `blob:` avatar URLs are attached.
  */
 export function simpleDataToFamilyChart(
@@ -86,6 +102,7 @@ export function simpleDataToFamilyChart(
   options: AdapterOptions = {},
 ): AdaptedFamilyChartData {
   const locale = options.locale ?? 'en';
+  const messages = getMessages(locale);
   const showDates = options.showDates ?? true;
   const showAvatars = options.showAvatars ?? true;
   const avatars = options.avatarsByPersonId;
@@ -121,8 +138,10 @@ export function simpleDataToFamilyChart(
       if (fam.marriage?.date) {
         const yr = formatYear(fam.marriage.date, { locale });
         if (yr) {
-          const prefix = locale.toLowerCase().startsWith('pl') ? 'śl. ' : 'm. ';
-          marriageLabels.set(spousePairKey(husb, wife), `${prefix}${yr}`);
+          marriageLabels.set(
+            spousePairKey(husb, wife),
+            escapeXml(`${messages.marriagePrefix}${yr}`),
+          );
         }
       }
     }
@@ -130,16 +149,22 @@ export function simpleDataToFamilyChart(
     const parentIds = [husb, wife].filter((p): p is string => Boolean(p));
     for (const childId of fam.children) {
       if (!idx.peopleById.has(childId)) continue;
+      const childParents = ensureSet(parentsMap, childId);
       for (const pid of parentIds) {
         if (pid === childId) continue;
-        ensureSet(parentsMap, childId).add(pid);
+        if (childParents.has(pid)) continue;
+        // family-chart supports at most 2 parents per person; skip extra parents symmetrically
+        if (childParents.size >= 2) continue;
+        // Break ancestor-descendant cycles before linking pid -> childId
+        if (isAncestor(childId, pid, parentsMap)) continue;
+        childParents.add(pid);
         ensureSet(childrenMap, pid).add(childId);
       }
     }
   }
 
   const data: FamilyChartDatum[] = simple.individuals.map((ind) => {
-    const { firstName, lastName, fullName } = splitNameParts(ind);
+    const fullName = formatPersonDisplayName(ind, locale);
     const lifespan = showDates ? formatLifespan(ind.birth, ind.death, { locale }) : '';
     const rawAvatar = showAvatars ? avatars?.get(ind.id) : undefined;
     const avatar = rawAvatar && rawAvatar.startsWith('blob:') ? rawAvatar : undefined;
@@ -151,9 +176,6 @@ export function simpleDataToFamilyChart(
       id: ind.id,
       data: {
         gender,
-        rawSex: ind.sex,
-        firstName,
-        lastName,
         fullName,
         lifespan,
         birthPlace: ind.birth?.place?.trim() ?? '',

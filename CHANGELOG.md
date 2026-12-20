@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4] - 2026-12-20
+
+- Add keyboard navigation (`Tab`/`Enter`/`Space`) on person cards, capture-phase double-click re-rooting, and localized `N.N.` fallback
+- Adopt `@oaksjs/plugin@^0.1.4` chrome/theme helpers, preserve camera on avatar hydration, and fix light-mode HTML card outlines
+- Fix export background contrast, add cycle/>2-parent guards, complete `onDestroy()` cleanup, and expand Vitest tests
+
 ## [0.1.3] - 2026-12-20
 
 - Fix selected person card styling so SVG text no longer inherits a blue stroke outline

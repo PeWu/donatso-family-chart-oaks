@@ -1,6 +1,6 @@
 {
   "name": "donatso-family-chart-oaks",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -18,11 +18,12 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@oaksjs/plugin": "^0.1.3",
+    "@oaksjs/plugin": "^0.1.4",
     "family-chart": "^0.9.0"
   },
   "devDependencies": {
     "@oaksjs/devtools": "^0.3.0",
+    "jsdom": "^26.1.0",
     "prettier": "^3.5.3",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
