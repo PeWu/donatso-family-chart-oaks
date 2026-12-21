@@ -411,7 +411,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     expect(toolbarEl?.hidden).toBe(true);
 
     handle.destroy();
-    expect(container.querySelector('.fc-chart')?.children.length).toBe(0);
+    expect(container.querySelector('.fc-root')).toBeNull();
+    expect(document.getElementById('oaks-family-chart-upstream-css')).toBeNull();
+    expect(document.getElementById('oaks-family-chart-plugin-css')).toBeNull();
     host.close();
   });
 
@@ -524,6 +526,126 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
 
     vi.unstubAllGlobals();
+    handle.destroy();
+    host.close();
+  });
+
+  it('suppresses mini-tree click after pan-drag, avoids remote re-fetch on cosmetic toggles, preserves loadError on locale change, and shows not-found/loading/fallback labels', async () => {
+    let resolvePeople!: (val: { format: 'simple'; data: SimpleData; complete: boolean }) => void;
+    const host = createMockPluginHost<'simple'>({
+      defaultData: sampleData,
+      sourceInfo: { isEager: false },
+      onGetPeople: (params) => {
+        if (params.ids.includes('I_EXT')) {
+          return new Promise((resolve) => {
+            resolvePeople = resolve;
+          });
+        }
+        return { format: 'simple', data: sampleData, complete: false };
+      },
+    });
+
+    // Factory creation must not mutate DOM or inject styles before onInit
+    const callbacks = createDonatsoPluginCallbacks(container);
+    expect(container.querySelector('.fc-root')).toBeNull();
+    expect(document.getElementById('oaks-family-chart-plugin-css')).toBeNull();
+
+    const handle = createPlugin<'simple'>(callbacks, { port: host.port });
+    await host.waitForBooted();
+    const ready = await host.init({
+      rootPersonId: 'I1',
+      locale: 'pl',
+      settings: { showAvatars: false },
+    });
+
+    // showMarriageYears includes vertical-only description
+    const cardsSection = ready.settingsSchema.sections.find((s) => s.id === 'cards');
+    const marriageField = cardsSection?.fields.find((f) => f.key === 'showMarriageYears');
+    expect(marriageField?.description).toBe('Tylko układ pionowy');
+
+    // Off-graph selection shows localized fallback while getPeople is pending (never raw ID)
+    await host.setSelectedPerson('I_EXT');
+    expect(container.querySelector('.oaks-pill-label')?.textContent).toBe('Wybrana osoba');
+    expect(container.querySelector('.oaks-pill-label')?.textContent).not.toContain('I_EXT');
+    resolvePeople({
+      format: 'simple',
+      data: {
+        individuals: [
+          {
+            id: 'I_EXT',
+            name: { full: 'Zofia Nowak', given: 'Zofia', surname: 'Nowak' },
+            sex: 'F',
+            famc: [],
+            fams: [],
+            mediaIds: [],
+          },
+        ],
+        families: [],
+      },
+      complete: false,
+    });
+    await host.flush(20);
+    expect(container.querySelector('.oaks-pill-label')?.textContent).toBe('Zofia Nowak');
+
+    // Cosmetic setting change (showMarriageYears) must NOT re-fetch remote RPCs or recreate chart
+    const queriesBefore = host.queries.length;
+    const chartsBefore = chartRecords.length;
+    await host.setSettings({ showAvatars: false, showMarriageYears: false });
+    expect(host.queries.length).toBe(queriesBefore);
+    expect(chartRecords.length).toBe(chartsBefore);
+
+    // Pan-drag (> 4px) released over .mini-tree must NOT trigger promoteToRoot
+    const chartEl = container.querySelector<HTMLElement>('.fc-chart')!;
+    const cardI2 = container.querySelector<HTMLElement>('.card[data-id="p1"]')!;
+    const miniTree = document.createElement('span');
+    miniTree.className = 'mini-tree';
+    cardI2.appendChild(miniTree);
+
+    chartEl.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }),
+    );
+    chartEl.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 120, clientY: 100 }),
+    );
+    chartEl.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 120, clientY: 100 }),
+    );
+    miniTree.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await host.flush(20);
+    expect(host.rootRequests).toEqual([]);
+
+    // Missing root person shows localized not-found message instead of silently falling back
+    await host.setRootPerson('MISSING_ID');
+    const emptyEl = container.querySelector<HTMLElement>('.oaks-empty')!;
+    expect(emptyEl.hidden).toBe(false);
+    expect(emptyEl.textContent).toContain('Nie znaleziono');
+
+    handle.destroy();
+    host.close();
+  });
+
+  it('preserves loadError state across onLocaleChange instead of overwriting with empty state', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const host = createMockPluginHost({
+      defaultData: sampleData,
+      sourceInfo: { isEager: true },
+      onGetAll: () => {
+        throw { code: 'NETWORK_ERROR', message: 'boom', retryable: true };
+      },
+    });
+    const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+      port: host.port,
+    });
+    await host.waitForBooted();
+    await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+
+    const emptyEl = container.querySelector<HTMLElement>('.oaks-empty')!;
+    expect(emptyEl.textContent).toBe('Failed to load family data. Please try again.');
+
+    await host.setLocale('pl');
+    expect(emptyEl.hidden).toBe(false);
+    expect(emptyEl.textContent).toBe('Nie udało się wczytać danych rodzinnych. Spróbuj ponownie.');
+
     handle.destroy();
     host.close();
   });

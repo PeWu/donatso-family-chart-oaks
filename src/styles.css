@@ -14,10 +14,10 @@
 
 [data-theme='dark'] {
   --fc-link: #64748b;
-  --fc-male: #4a7c9b;
-  --fc-female: #b46474;
+  --fc-male: #43728f;
+  --fc-female: #a45666;
   --fc-unknown: #475569;
-  --fc-main-outline: #f8fafc;
+  --fc-main-outline: #cbd5e1;
   --fc-path-outline: #e2e8f0;
   --fc-duplicate-outline: #fbbf24;
 }
@@ -89,7 +89,7 @@ body,
   outline: none;
 }
 
-.fc-chart.f3 .card:focus-visible {
+.fc-chart.f3 svg.main_svg .card:focus-visible {
   outline: 2px solid var(--oaks-accent);
   outline-offset: 2px;
 }
@@ -109,6 +109,11 @@ body,
   font-size: 13px;
 }
 
+.fc-chart.f3 svg.main_svg .card-text text tspan:nth-child(n + 2) {
+  font-size: 11.5px;
+  opacity: 0.92;
+}
+
 .fc-chart.f3 svg.main_svg g.link-text text {
   fill: var(--fc-fg) !important;
   font-size: 11px !important;
@@ -121,7 +126,7 @@ body,
 
 .fc-chart.f3 .card-main-outline {
   stroke: var(--fc-main-outline);
-  stroke-width: 3px;
+  stroke-width: 2.5px;
 }
 
 .fc-chart.f3 svg.main_svg .card.oaks-selected .card-outline,
@@ -129,7 +134,12 @@ body,
 .fc-chart.f3 svg.main_svg .card.oaks-selected:focus-visible .card-outline,
 .fc-chart.f3 svg.main_svg .card.oaks-selected .card-body-rect {
   stroke: var(--oaks-accent) !important;
-  stroke-width: 3px !important;
+  stroke-width: 3.5px !important;
+}
+
+[data-theme='dark'] .fc-chart.f3 svg.main_svg .card.oaks-selected .card-outline,
+[data-theme='dark'] .fc-chart.f3 svg.main_svg .card.oaks-selected .card-body-rect {
+  filter: drop-shadow(0 0 5px var(--oaks-accent));
 }
 
 .fc-chart.f3 .card_cont .card-inner {
@@ -138,7 +148,7 @@ body,
 
 /* Override upstream white-on-white HTML card outlines in light mode */
 .fc-chart.f3 div.card-main .card-inner {
-  outline: 3px solid var(--fc-main-outline);
+  outline: 2.5px solid var(--fc-main-outline);
   outline-offset: 2px;
 }
 
@@ -148,13 +158,18 @@ body,
 }
 
 .fc-chart.f3 div.card.oaks-selected .card-inner {
-  outline: 3px solid var(--fc-selected-outline);
+  outline: 3.5px solid var(--fc-selected-outline);
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--oaks-accent-soft);
 }
 
 .fc-chart.f3 .f3-card-duplicate-hover div.card-inner {
   outline: 3px solid var(--fc-duplicate-outline);
   outline-offset: 2px;
+}
+
+.fc-chart.f3 div.card:focus-visible {
+  outline: none;
 }
 
 .fc-chart.f3 div.card:focus-visible .card-inner {
@@ -175,18 +190,8 @@ body,
   z-index: 20;
 }
 
-.oaks-selection-pill {
-  max-width: min(380px, calc(100% - 190px));
-}
-
-[data-theme='dark'] .oaks-pill-btn:hover {
-  color: #0f172a;
-}
-
-@media (max-width: 420px) {
+@media (min-width: 481px) {
   .oaks-selection-pill {
-    bottom: 60px;
-    max-width: calc(100% - 28px);
-    overflow: hidden;
+    max-width: min(380px, calc(100% - 190px));
   }
 }

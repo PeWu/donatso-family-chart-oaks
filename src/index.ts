@@ -58,12 +58,6 @@ import { centerMainPreservingZoom, configureChartZoom, updateTreeWithPosition } 
 export function createDonatsoPluginCallbacks(
   container?: HTMLElement,
 ): OaksPluginCallbacks<'simple'> {
-  // Inject OAKS base theme first, then bundled upstream CSS, then plugin overrides
-  applyOaksTheme('light');
-  injectStyle(familyChartCss, 'oaks-family-chart-upstream-css');
-  injectStyle(pluginCss, 'oaks-family-chart-plugin-css');
-
-  const app = container ?? document.getElementById('app')!;
   const rootEl = document.createElement('div');
   rootEl.className = 'fc-root';
 
@@ -84,6 +78,8 @@ export function createDonatsoPluginCallbacks(
   let loadedData: SimpleData = { individuals: [], families: [] };
   let lastTruncated = false;
   let hasUserInteracted = false;
+  let isLoading = false;
+  let hasLoadError = false;
 
   let chartInstance: Chart | null = null;
   let mountedCardStyle: CardStyleOption | null = null;
@@ -97,7 +93,12 @@ export function createDonatsoPluginCallbacks(
   let resizeObserver: ResizeObserver | null = null;
   let resizeRafId: number | null = null;
   let dragStart: { x: number; y: number } | null = null;
+  let pointerMoved = false;
+  let suppressNextClick = false;
+  let suppressClickTimer: ReturnType<typeof setTimeout> | null = null;
   let listenersAttached = false;
+  let upstreamStyleEl: HTMLStyleElement | null = null;
+  let pluginStyleEl: HTMLStyleElement | null = null;
 
   function toInternalId(personId: string | null): string | null {
     return personId ? (personToInternalId.get(personId) ?? null) : null;
@@ -131,7 +132,6 @@ export function createDonatsoPluginCallbacks(
     },
     onZoomIn: () => stepZoom(1.25),
     onCenter: () => {
-      hasUserInteracted = false;
       if (chartInstance) {
         centerMainPreservingZoom(chartInstance, INTERACTIVE_TRANSITION_MS);
       }
@@ -154,7 +154,6 @@ export function createDonatsoPluginCallbacks(
     noticeBanner.element,
     emptyState.element,
   );
-  app.replaceChildren(rootEl);
 
   /**
    * Updates localized toolbar tooltips/aria-labels, theme, notice banner, and selection pill.
@@ -201,7 +200,9 @@ export function createDonatsoPluginCallbacks(
     const person =
       loadedData.individuals.find((ind) => ind.id === selectedId) ??
       resolvedSelectedPeople.get(selectedId);
-    const label = person ? formatPersonDisplayName(person, currentLocale) : selectedId;
+    const label = person
+      ? formatPersonDisplayName(person, currentLocale)
+      : s.selectedPersonFallback;
 
     selectionPill.update({
       label,
@@ -252,19 +253,19 @@ export function createDonatsoPluginCallbacks(
   }
 
   /**
-   * Syncs the `.oaks-selected` highlight class onto whichever non-root card is selected.
+   * Syncs the `.oaks-selected` highlight class and `aria-pressed` onto whichever non-root card is selected.
    */
   function applySelectionHighlight(): void {
-    chartContainer.querySelectorAll('.card.oaks-selected').forEach((el) => {
-      el.classList.remove('oaks-selected');
-    });
-    if (!currentSelectedId || currentSelectedId === currentRootId) return;
-    const selectedInternalId = toInternalId(currentSelectedId);
-    if (!selectedInternalId) return;
+    const selectedInternalId =
+      currentSelectedId && currentSelectedId !== currentRootId
+        ? toInternalId(currentSelectedId)
+        : null;
     chartContainer.querySelectorAll<HTMLElement | SVGElement>('.card[data-id]').forEach((el) => {
-      if (el.getAttribute('data-id') === selectedInternalId) {
-        el.classList.add('oaks-selected');
-      }
+      const isSelected = Boolean(
+        selectedInternalId && el.getAttribute('data-id') === selectedInternalId,
+      );
+      el.classList.toggle('oaks-selected', isSelected);
+      el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     });
   }
 
@@ -309,7 +310,8 @@ export function createDonatsoPluginCallbacks(
    * Handles single clicks on any person card: selects the person without re-rooting so
    * sibling panes (such as Person Info) can inspect them without rearranging the tree.
    */
-  function handleCardClick(_e: MouseEvent, d: TreeDatum): void {
+  function handleCardClick(e: MouseEvent, d: TreeDatum): void {
+    if (e.defaultPrevented || suppressNextClick) return;
     const pid = toPersonId(d.data.id);
     if (pid) selectPersonById(pid);
   }
@@ -413,7 +415,12 @@ export function createDonatsoPluginCallbacks(
     }
 
     const rootExists = loadedData.individuals.some((ind) => ind.id === currentRootId);
-    const effectiveMainId = rootExists ? currentRootId : loadedData.individuals[0]!.id;
+    if (!rootExists) {
+      showEmpty(s.notFound);
+      syncPartialNotice();
+      return;
+    }
+    const effectiveMainId = currentRootId;
 
     showEmpty(null);
     syncPartialNotice();
@@ -506,6 +513,12 @@ export function createDonatsoPluginCallbacks(
       const isEager = ctx.init.sourceInfo.isEager;
       let effectiveMode = options.mode ?? 'data';
 
+      isLoading = true;
+      hasLoadError = false;
+      if (!chartInstance || loadedData.individuals.length === 0) {
+        showEmpty(s.loading);
+      }
+
       try {
         if (isEager) {
           if (!cachedFullData) {
@@ -546,8 +559,12 @@ export function createDonatsoPluginCallbacks(
           lastTruncated = [anc, desc, local].some((r) => isPartialSubgraph(r, ctx.init.sourceInfo));
           if (effectiveMode === 'focus') effectiveMode = 'data';
         }
+        isLoading = false;
+        hasLoadError = false;
       } catch (err) {
         if (!token.isCurrent() || isCancelledError(err)) return;
+        isLoading = false;
+        hasLoadError = true;
         console.warn('donatso-family-chart-oaks: failed to load genealogy data', err);
         showEmpty(getMessages(currentLocale).loadError);
         noticeBanner.hide();
@@ -580,11 +597,15 @@ export function createDonatsoPluginCallbacks(
   }
 
   function onChartPointerDown(e: PointerEvent): void {
+    if (suppressClickTimer !== null) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+    suppressNextClick = false;
+    pointerMoved = false;
+    dragStart = { x: e.clientX, y: e.clientY };
     if (!(e.target as Element | null)?.closest('.card')) {
       hasUserInteracted = true;
-      dragStart = null;
-    } else {
-      dragStart = { x: e.clientX, y: e.clientY };
     }
   }
 
@@ -592,19 +613,39 @@ export function createDonatsoPluginCallbacks(
     if (!dragStart) return;
     const dx = e.clientX - dragStart.x;
     const dy = e.clientY - dragStart.y;
-    if (dx * dx + dy * dy >= 16) {
+    if (dx * dx + dy * dy > 16) {
       hasUserInteracted = true;
+      pointerMoved = true;
       dragStart = null;
     }
   }
 
   function onChartPointerEnd(): void {
     dragStart = null;
+    if (pointerMoved) {
+      pointerMoved = false;
+      suppressNextClick = true;
+      if (suppressClickTimer !== null) clearTimeout(suppressClickTimer);
+      suppressClickTimer = setTimeout(() => {
+        suppressClickTimer = null;
+        suppressNextClick = false;
+      }, 0);
+    }
   }
 
-  // Capture-phase click intercepts mini-tree icons (.card_family_tree / .mini-tree) so they
-  // route consistently through promoteToRoot instead of mutating family-chart's internal state.
+  // Capture-phase click suppresses post-drag click releases and intercepts mini-tree icons
+  // (.card_family_tree / .mini-tree) so they route consistently through promoteToRoot.
   function onChartClick(e: MouseEvent): void {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      if (suppressClickTimer !== null) {
+        clearTimeout(suppressClickTimer);
+        suppressClickTimer = null;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const target = e.target as Element | null;
     const miniTree = target?.closest('.card_family_tree, .mini-tree');
     if (!miniTree) return;
@@ -670,10 +711,26 @@ export function createDonatsoPluginCallbacks(
     chartContainer.removeEventListener('keydown', onChartKeyDown);
     listenersAttached = false;
     dragStart = null;
+    pointerMoved = false;
+    suppressNextClick = false;
+    if (suppressClickTimer !== null) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
   }
 
   return {
     async onInit(init: InitPayload, ctx: OaksPluginContext<'simple'>) {
+      // Inject OAKS base theme first, then bundled upstream CSS, then plugin overrides
+      applyOaksTheme(init.theme);
+      upstreamStyleEl = injectStyle(familyChartCss, 'oaks-family-chart-upstream-css');
+      pluginStyleEl = injectStyle(pluginCss, 'oaks-family-chart-plugin-css');
+
+      const app = container ?? document.getElementById('app');
+      if (app && rootEl.parentElement !== app) {
+        app.replaceChildren(rootEl);
+      }
+
       activeCtx = ctx;
       currentLocale = init.locale;
       currentTheme = init.theme;
@@ -683,6 +740,8 @@ export function createDonatsoPluginCallbacks(
       cachedFullData = null;
       loadedData = { individuals: [], families: [] };
       lastTruncated = false;
+      isLoading = false;
+      hasLoadError = false;
       lastRenderedMainId = null;
       personToInternalId.clear();
       internalToPersonId.clear();
@@ -741,15 +800,72 @@ export function createDonatsoPluginCallbacks(
     },
 
     async onSettingsChange(nextSettings, ctx) {
+      const prev = currentSettings;
       currentSettings = mergeSettings(DEFAULT_SETTINGS, nextSettings);
-      hasUserInteracted = false;
-      await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
+
+      const depthsChanged =
+        getDepth(currentSettings, 'ancestryDepth', 4) !== getDepth(prev, 'ancestryDepth', 4) ||
+        getDepth(currentSettings, 'progenyDepth', 3) !== getDepth(prev, 'progenyDepth', 3);
+      const needsFetch =
+        Boolean(currentRootId) &&
+        ((!ctx.init.sourceInfo.isEager && depthsChanged) || loadedData.individuals.length === 0);
+
+      if (needsFetch) {
+        hasUserInteracted = false;
+        await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
+        return;
+      }
+
+      const geometryChanged =
+        depthsChanged ||
+        getCardStyle(currentSettings) !== getCardStyle(prev) ||
+        getOrientation(currentSettings) !== getOrientation(prev) ||
+        Boolean(currentSettings.showSiblings) !== Boolean(prev.showSiblings);
+      const needsRecreate =
+        geometryChanged ||
+        Boolean(currentSettings.duplicateToggle) !== Boolean(prev.duplicateToggle) ||
+        Boolean(currentSettings.showMiniTree) !== Boolean(prev.showMiniTree) ||
+        Boolean(currentSettings.showDates) !== Boolean(prev.showDates);
+
+      if (geometryChanged) {
+        hasUserInteracted = false;
+      }
+
+      if (needsRecreate) {
+        renderChart('recreate', geometryChanged ? 'fit' : hasUserInteracted ? 'inherit' : 'fit');
+      } else {
+        renderChart('data', hasUserInteracted ? 'inherit' : 'fit', { transitionTime: 0 });
+      }
+
+      if (Boolean(currentSettings.showAvatars) && !Boolean(prev.showAvatars) && activeCtx) {
+        const token = renderCtrl.begin();
+        void hydrateAvatars(loadedData, activeCtx, token.signal)
+          .then((gotNewAvatars) => {
+            if (gotNewAvatars && token.isCurrent()) {
+              renderChart('data', hasUserInteracted ? 'inherit' : 'fit', { transitionTime: 0 });
+            }
+          })
+          .catch((err) => {
+            if (!isCancelledError(err)) {
+              console.warn('donatso-family-chart-oaks: avatar hydration failed', err);
+            }
+          });
+      }
     },
 
     async onLocaleChange(locale, ctx) {
       currentLocale = locale;
       updateChromeText();
       ctx.setSettingsSchema(buildSettingsSchema(locale));
+      if (hasLoadError) {
+        showEmpty(getMessages(currentLocale).loadError);
+        noticeBanner.hide();
+        return;
+      }
+      if (isLoading) {
+        showEmpty(getMessages(currentLocale).loading);
+        return;
+      }
       renderChart('data', 'inherit', { transitionTime: 0 });
     },
 
@@ -790,8 +906,15 @@ export function createDonatsoPluginCallbacks(
       avatarsByPersonId.clear();
       resolvedSelectedPeople.clear();
       chartContainer.replaceChildren();
+      rootEl.remove();
+      upstreamStyleEl?.remove();
+      upstreamStyleEl = null;
+      pluginStyleEl?.remove();
+      pluginStyleEl = null;
       cachedFullData = null;
       loadedData = { individuals: [], families: [] };
+      isLoading = false;
+      hasLoadError = false;
       chartInstance = null;
       mountedCardStyle = null;
       lastRenderedMainId = null;

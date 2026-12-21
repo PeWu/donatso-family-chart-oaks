@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7] - 2026-12-21
+
+- Prevent pan-drag releases over mini-tree icons or person cards from accidentally selecting or re-rooting
+- Widen card spacing so long place names ellipsize cleanly and marriage-year labels never overlap card borders
+- Improve dark-mode card text contrast, strengthen selected-card outlines, and remove double focus rings on HTML cards
+- Keep cosmetic display toggles fast without redundant remote refetches, and strip interactive controls from live SVG exports
+- Show a centered loading message, a clear not-found state, localized off-graph selection labels, and full cleanup on unmount
+
 ## [0.1.6] - 2026-12-20
 
 - Harden card rendering against untrusted person IDs by mapping individuals to safe synthetic internal IDs (`p0`, `p1`, …)

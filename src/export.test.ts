@@ -48,7 +48,7 @@ describe('export color sanitization & contrast', () => {
     const darkDefault = buildStandaloneExportCss('dark');
     expect(darkDefault).toContain('background: #0f172a;');
     expect(darkDefault).toContain('g.link-text text { fill: #f1f5f9 !important;');
-    expect(darkDefault).toContain('.card-main-outline { stroke: #f8fafc;');
+    expect(darkDefault).toContain('.card-main-outline { stroke: #cbd5e1;');
 
     // Dark theme overridden with white background must use dark labels & outline
     const darkWithLightBg = buildStandaloneExportCss('dark', '#ffffff');
@@ -60,7 +60,7 @@ describe('export color sanitization & contrast', () => {
     const lightWithDarkBg = buildStandaloneExportCss('light', '#111827');
     expect(lightWithDarkBg).toContain('background: #111827;');
     expect(lightWithDarkBg).toContain('g.link-text text { fill: #f1f5f9 !important;');
-    expect(lightWithDarkBg).toContain('.card-main-outline { stroke: #f8fafc;');
+    expect(lightWithDarkBg).toContain('.card-main-outline { stroke: #cbd5e1;');
 
     // Malicious backgroundColor is sanitized before entering <style>
     const injected = buildStandaloneExportCss('light', '#fff; } svg { display:none }');
@@ -97,10 +97,77 @@ describe('export color sanitization & contrast', () => {
     };
 
     const enRes = await exportFamilyChart(baseState, 'print-html');
+    expect(enRes.data).toContain('<html lang="en">');
     expect(enRes.data).toContain('<title>Donatso Family Chart</title>');
+    expect(enRes.filename).toBe('I1-donatso-family-chart.html');
 
     const plRes = await exportFamilyChart({ ...baseState, currentLocale: 'pl-PL' }, 'print-html');
+    expect(plRes.data).toContain('<html lang="pl">');
     expect(plRes.data).toContain('<title>Drzewo rodzinne Donatso</title>');
+    expect(plRes.filename).toBe('I1-donatso-family-chart.html');
+  });
+
+  it('strips interactive attributes, selection classes, and mini-tree/toggle controls from live SVG exports and validates scale', async () => {
+    const container = document.createElement('div');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'main_svg');
+    const view = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    view.setAttribute('class', 'view');
+    (view as unknown as { getBBox: () => DOMRect }).getBBox = () =>
+      ({ x: 0, y: 0, width: 400, height: 300 }) as DOMRect;
+
+    const card = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    card.setAttribute('class', 'card oaks-selected');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', 'Jan Kowalski');
+    card.setAttribute('aria-pressed', 'true');
+    const miniTree = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    miniTree.setAttribute('class', 'card_family_tree');
+    const toggle = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    toggle.setAttribute('class', 'f3-toggle-div');
+    card.append(miniTree, toggle);
+    view.appendChild(card);
+    svg.appendChild(view);
+    container.appendChild(svg);
+
+    const state: ExportChartState = {
+      chartContainer: container,
+      mountedCardStyle: 'svg',
+      currentRootId: 'I1',
+      loadedData: {
+        individuals: [
+          { id: 'I1', name: { full: 'Jan Kowalski' }, sex: 'M', famc: [], fams: [], mediaIds: [] },
+        ],
+        families: [],
+      },
+      currentLocale: 'en',
+      currentTheme: 'light',
+      currentSettings: DEFAULT_SETTINGS,
+      avatarsByPersonId: new Map(),
+    };
+
+    const svgRes = await exportFamilyChart(state, 'svg');
+    const xml = String(svgRes.data);
+    expect(svgRes.filename).toBe('I1-donatso-family-chart.svg');
+    expect(xml).not.toContain('tabindex');
+    expect(xml).not.toContain('role="button"');
+    expect(xml).not.toContain('aria-label');
+    expect(xml).not.toContain('aria-pressed');
+    expect(xml).not.toContain('oaks-selected');
+    expect(xml).not.toContain('card_family_tree');
+    expect(xml).not.toContain('f3-toggle-div');
+
+    // Invalid scale values are rejected
+    await expect(exportFamilyChart(state, 'png', { scale: 0 })).rejects.toThrow(
+      'Invalid export scale',
+    );
+    await expect(exportFamilyChart(state, 'png', { scale: -2 })).rejects.toThrow(
+      'Invalid export scale',
+    );
+    await expect(exportFamilyChart(state, 'png', { scale: Number.NaN })).rejects.toThrow(
+      'Invalid export scale',
+    );
   });
 
   it('rejects unsupported export formats before building an SVG snapshot', async () => {

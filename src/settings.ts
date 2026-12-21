@@ -91,7 +91,13 @@ export function buildSettingsSchema(locale: string): SettingsSchema {
         fields: [
           { key: 'showDates', type: 'boolean', label: s.showDates, default: true },
           { key: 'showAvatars', type: 'boolean', label: s.showAvatars, default: true },
-          { key: 'showMarriageYears', type: 'boolean', label: s.showMarriageYears, default: true },
+          {
+            key: 'showMarriageYears',
+            type: 'boolean',
+            label: s.showMarriageYears,
+            description: s.showMarriageYearsDesc,
+            default: true,
+          },
           { key: 'showMiniTree', type: 'boolean', label: s.showMiniTree, default: true },
         ],
       },

@@ -29,12 +29,12 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
 
   if (orient === 'horizontal') {
     chart.setOrientationHorizontal();
-    chart.setCardXSpacing(style === 'svg' ? 295 : 260);
-    chart.setCardYSpacing(style === 'svg' ? 125 : 155);
+    chart.setCardXSpacing(style === 'svg' ? 320 : 280);
+    chart.setCardYSpacing(style === 'svg' ? 130 : 160);
   } else {
     chart.setOrientationVertical();
-    chart.setCardXSpacing(style === 'svg' ? 295 : 260);
-    chart.setCardYSpacing(style === 'svg' ? 145 : 170);
+    chart.setCardXSpacing(style === 'svg' ? 340 : 300);
+    chart.setCardYSpacing(style === 'svg' ? 155 : 180);
   }
 
   chart.setAncestryDepth(getDepth(settings, 'ancestryDepth', 4));
@@ -72,30 +72,68 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
   const showDates = Boolean(settings.showDates);
   const showMiniTree = Boolean(settings.showMiniTree);
 
+  const SVG_CARD_W = 264;
+  const SVG_CARD_H = 76;
+  const SVG_TEXT_X = 76;
+  const SVG_MAX_TEXT_W = SVG_CARD_W - SVG_TEXT_X - 12;
+
+  const ellipsizeSvgTspans = (cardEl: Element) => {
+    const tspans = cardEl.querySelectorAll<SVGTSpanElement>('.card-text text tspan');
+    for (const tspan of tspans) {
+      if (typeof tspan.getComputedTextLength !== 'function') continue;
+      const raw = tspan.textContent ?? '';
+      if (!raw) continue;
+      let len = 0;
+      try {
+        len = tspan.getComputedTextLength();
+      } catch {
+        continue;
+      }
+      if (len <= SVG_MAX_TEXT_W || len === 0) continue;
+      let lo = 1;
+      let hi = raw.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        tspan.textContent = `${raw.slice(0, mid).trimEnd()}…`;
+        if (tspan.getComputedTextLength() <= SVG_MAX_TEXT_W) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      tspan.textContent = `${raw.slice(0, lo).trimEnd()}…`;
+    }
+  };
+
   const enhanceCardElement = (el: Element, d: TreeDatum) => {
     const cardEl = el.querySelector('.card');
     if (!cardEl) return;
     const person = d.data.data as Partial<FamilyChartPersonFields>;
     const name = person.fullName || d.data.id;
     const ariaLabel = person.lifespan ? `${name} (${person.lifespan})` : name;
+    const isSelected = Boolean(isSelectedNonRoot?.(d.data.id));
     cardEl.setAttribute('data-id', d.data.id);
     cardEl.setAttribute('tabindex', '0');
     cardEl.setAttribute('role', 'button');
     cardEl.setAttribute('aria-label', ariaLabel);
-    cardEl.classList.toggle('oaks-selected', Boolean(isSelectedNonRoot?.(d.data.id)));
+    cardEl.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    cardEl.classList.toggle('oaks-selected', isSelected);
+    if (style === 'svg') {
+      ellipsizeSvgTspans(cardEl);
+    }
   };
 
   if (style === 'svg') {
     const cardSvg = chart.setCardSvg();
     cardSvg.setCardDim({
-      w: 248,
-      h: 74,
-      text_x: 74,
+      w: SVG_CARD_W,
+      h: SVG_CARD_H,
+      text_x: SVG_TEXT_X,
       text_y: 19,
       img_w: 60,
       img_h: 60,
-      img_x: 7,
-      img_y: 7,
+      img_x: 8,
+      img_y: 8,
     });
     cardSvg.setMiniTree(showMiniTree);
     // Security: strictly escape all GEDCOM strings before family-chart interpolates them into SVG innerHTML

@@ -152,6 +152,7 @@ describe('configureCardAndLayout', () => {
       expect(card.getAttribute('tabindex')).toBe('0');
       expect(card.getAttribute('role')).toBe('button');
       expect(card.getAttribute('aria-label')).toBe('Anna Nowak (1920–1995)');
+      expect(card.getAttribute('aria-pressed')).toBe('true');
       expect(card.classList.contains('oaks-selected')).toBe(true);
     }
   });
