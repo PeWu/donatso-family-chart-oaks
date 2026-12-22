@@ -29,6 +29,7 @@ export interface FamilyChartDatum extends Datum {
 
 export interface AdaptedFamilyChartData {
   data: Data;
+  omittedParentLinks: boolean;
   /** Keyed by canonical sorted internal ID pair `"pA|pB"` -> formatted marriage year/label. */
   marriageLabels: Map<string, string>;
   /** Maps original OAKS person IDs to safe synthetic `family-chart` IDs (`p0`, `p1`, …). */
@@ -117,6 +118,9 @@ export function simpleDataToFamilyChart(
   const parentsMap = new Map<string, Set<string>>();
   const spousesMap = new Map<string, Set<string>>();
   const childrenMap = new Map<string, Set<string>>();
+  const yearsByPair = new Map<string, Set<string>>();
+  const candidates = new Map<string, Map<string, string[]>>();
+  let omittedParentLinks = false;
   const marriageLabels = new Map<string, string>();
 
   const ensureSet = (map: Map<string, Set<string>>, id: string): Set<string> => {
@@ -153,27 +157,48 @@ export function simpleDataToFamilyChart(
       if (fam.marriage?.date) {
         const yr = formatYear(fam.marriage.date, { locale });
         if (yr) {
-          marriageLabels.set(spousePairKey(husb, wife), `${messages.marriagePrefix}${yr}`);
+          ensureSet(yearsByPair, spousePairKey(husb, wife)).add(yr);
         }
       }
     }
 
     const parentIds = [husb, wife].filter((p): p is string => Boolean(p));
+    if (!parentIds.length) continue;
     for (const rawChildId of fam.children) {
-      if (!idx.peopleById.has(rawChildId)) continue;
-      const childId = personToInternalId.get(rawChildId);
-      if (!childId) continue;
-      const childParents = ensureSet(parentsMap, childId);
-      for (const pid of parentIds) {
-        if (pid === childId) continue;
-        if (childParents.has(pid)) continue;
-        // family-chart supports at most 2 parents per person; skip extra parents symmetrically
-        if (childParents.size >= 2) continue;
-        // Break ancestor-descendant cycles before linking pid -> childId
-        if (isAncestor(childId, pid, parentsMap)) continue;
-        childParents.add(pid);
-        ensureSet(childrenMap, pid).add(childId);
+      if (!personToInternalId.has(rawChildId)) continue;
+      const families = candidates.get(rawChildId) ?? new Map<string, string[]>();
+      families.set(fam.id, parentIds);
+      candidates.set(rawChildId, families);
+    }
+  }
+
+  const collator = new Intl.Collator(locale, { numeric: true });
+  for (const [pair, years] of yearsByPair) {
+    marriageLabels.set(
+      pair,
+      messages.marriagePrefix + [...years].sort(collator.compare).join(', '),
+    );
+  }
+
+  // Prefer the child's ordered family references. Use family ID for unlisted
+  // records and stable insertion order when breaking cycles.
+  const chosen = new Map<string, string>();
+  for (const [id, families] of candidates) {
+    const preferred = idx.peopleById.get(id)!.famc.find((fid) => families.has(fid));
+    chosen.set(id, preferred ?? [...families.keys()].sort()[0]!);
+    if (families.size > 1) omittedParentLinks = true;
+  }
+  for (const [rawChildId, fid] of [...chosen].sort((a, b) =>
+    a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0,
+  )) {
+    const childId = personToInternalId.get(rawChildId)!;
+    for (const pid of candidates.get(rawChildId)!.get(fid)!) {
+      if (isAncestor(childId, pid, parentsMap)) {
+        omittedParentLinks = true;
+        continue;
       }
+      ensureSet(parentsMap, childId).add(pid);
+      ensureSet(childrenMap, pid).add(childId);
     }
   }
 
@@ -205,5 +230,5 @@ export function simpleDataToFamilyChart(
     };
   });
 
-  return { data, marriageLabels, personToInternalId, internalToPersonId };
+  return { data, omittedParentLinks, marriageLabels, personToInternalId, internalToPersonId };
 }

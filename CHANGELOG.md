@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8] - 2026-12-22
+
+- Upgrade to @oaksjs/plugin 0.1.9 and @oaksjs/devtools 0.3.4, avoid mixing parents across unions, and decouple init readiness from data fetches.
+- Prevent stale family charts from being exported or redisplayed after failed navigation.
+- Highlight selected roots, preserve zoom on display changes and separate touch controls from the selection bar.
+- Keep parents from one recorded family together, flag omitted links and list distinct marriage years for repeated unions.
+
 ## [0.1.7] - 2026-12-21
 
 - Prevent pan-drag releases over mini-tree icons or person cards from accidentally selecting or re-rooting

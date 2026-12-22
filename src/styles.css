@@ -182,6 +182,15 @@ body,
   color: var(--fc-card-text);
 }
 
+.fc-chart.f3 svg.main_svg .card.oaks-selected .card-main-outline {
+  stroke: var(--fc-main-outline) !important;
+  stroke-dasharray: 6 4;
+}
+
+.fc-chart.f3 div.card-main.oaks-selected .card-inner {
+  box-shadow: inset 0 0 0 2px var(--fc-main-outline);
+}
+
 /* OAKS Canvas Chrome overrides */
 
 .oaks-toolbar,
@@ -190,8 +199,15 @@ body,
   z-index: 20;
 }
 
-@media (min-width: 481px) {
-  .oaks-selection-pill {
-    max-width: min(380px, calc(100% - 190px));
+/* Reserve room for four 44px touch targets, gaps, padding and both insets. */
+.fc-root .oaks-selection-pill {
+  box-sizing: border-box;
+  max-width: min(360px, calc(100% - 244px));
+}
+@media (max-width: 520px) {
+  .fc-root .oaks-selection-pill {
+    bottom: 76px;
+    max-width: calc(100% - 28px);
+    flex-wrap: wrap;
   }
 }

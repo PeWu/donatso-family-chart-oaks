@@ -105,7 +105,10 @@ export async function buildExportSvgElement(
   backgroundColor?: string,
   themeOverride?: ThemeMode,
 ): Promise<{ svg: SVGSVGElement; cleanup: () => void }> {
-  if (!state.currentRootId || state.loadedData.individuals.length === 0) {
+  if (
+    !state.currentRootId ||
+    !state.loadedData.individuals.some((ind) => ind.id === state.currentRootId)
+  ) {
     throw new Error('Nothing to export');
   }
 
@@ -143,11 +146,8 @@ export async function buildExportSvgElement(
         marriageLabels: adapted.marriageLabels,
         interactive: false,
       });
-      const rootExists = state.loadedData.individuals.some((ind) => ind.id === state.currentRootId);
-      const effectiveRootId = rootExists
-        ? state.currentRootId
-        : state.loadedData.individuals[0]!.id;
-      const internalRootId = adapted.personToInternalId.get(effectiveRootId) ?? adapted.data[0]!.id;
+      const internalRootId = adapted.personToInternalId.get(state.currentRootId);
+      if (!internalRootId) throw new Error('Nothing to export');
       offscreenChart.updateMainId(internalRootId);
       offscreenChart.updateTree({ initial: true, tree_position: 'fit', transition_time: 0 });
       sourceSvg = tempHost.querySelector<SVGSVGElement>('svg.main_svg');

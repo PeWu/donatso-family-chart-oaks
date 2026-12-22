@@ -37,6 +37,7 @@ export const I18N = {
     empty: 'No family members to display.',
     loadError: 'Failed to load family data. Please try again.',
     chartLabel: 'Family tree chart',
+    parentNotice: 'Only one parent family is shown per person. Cyclic parent links are omitted.',
     partialNotice: 'Showing a bounded neighborhood from a remote data source.',
     unknownName: 'N.N.',
     marriagePrefix: 'm. ',
@@ -75,6 +76,8 @@ export const I18N = {
     empty: 'Brak osób do wyświetlenia.',
     loadError: 'Nie udało się wczytać danych rodzinnych. Spróbuj ponownie.',
     chartLabel: 'Wykres drzewa rodzinnego',
+    parentNotice:
+      'Dla każdej osoby pokazano najwyżej jedną rodzinę rodziców. Pominięto cykliczne powiązania.',
     partialNotice: 'Wyświetlanie ograniczonego otoczenia ze zdalnego źródła danych.',
     unknownName: 'N.N.',
     marriagePrefix: 'śl. ',

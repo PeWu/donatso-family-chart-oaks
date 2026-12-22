@@ -16,7 +16,7 @@ export interface ChartConfigOptions {
   marriageLabels: ReadonlyMap<string, string>;
   interactive: boolean;
   onCardClick?: (e: MouseEvent, d: TreeDatum) => void;
-  isSelectedNonRoot?: (personId: string) => boolean;
+  isCardSelected?: (personId: string) => boolean;
 }
 
 /**
@@ -24,7 +24,7 @@ export interface ChartConfigOptions {
  * to a `family-chart` instance.
  */
 export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions): void {
-  const { style, settings, marriageLabels, interactive, onCardClick, isSelectedNonRoot } = options;
+  const { style, settings, marriageLabels, interactive, onCardClick, isCardSelected } = options;
   const orient = getOrientation(settings);
 
   if (orient === 'horizontal') {
@@ -111,7 +111,7 @@ export function configureCardAndLayout(chart: Chart, options: ChartConfigOptions
     const person = d.data.data as Partial<FamilyChartPersonFields>;
     const name = person.fullName || d.data.id;
     const ariaLabel = person.lifespan ? `${name} (${person.lifespan})` : name;
-    const isSelected = Boolean(isSelectedNonRoot?.(d.data.id));
+    const isSelected = Boolean(isCardSelected?.(d.data.id));
     cardEl.setAttribute('data-id', d.data.id);
     cardEl.setAttribute('tabindex', '0');
     cardEl.setAttribute('role', 'button');

@@ -218,6 +218,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
 
     // onInit must resolve even though getMedia has not resolved yet
     const ready = await host.init({ rootPersonId: 'I1', selectedPersonId: null });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
     expect(ready.supportedExports).toEqual(['svg', 'png', 'print-html']);
     expect(ready.settingsSchema.sections.length).toBeGreaterThan(0);
     expect(chartRecords).toHaveLength(1);
@@ -228,8 +231,7 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
 
     // Background media fetch should have started with root prioritized first
-    await host.flush(20);
-    expect(requestedMediaIds[0]).toBe('M1');
+    await vi.waitFor(() => expect(requestedMediaIds[0]).toBe('M1'));
 
     // Clean up unresolved media promise via destroy
     resolveMedia({ mediaId: 'M1', mimeType: 'image/png', data: new ArrayBuffer(4) });
@@ -247,6 +249,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     await host.setRootPerson('I2');
     const rec = chartRecords[0]!;
@@ -288,12 +293,14 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     await host.setSelectedPerson('I99');
-    await host.flush(30);
-
-    const pillLabel = container.querySelector('.oaks-pill-label');
-    expect(pillLabel?.textContent).toBe('Maria Curie');
+    await vi.waitFor(() =>
+      expect(container.querySelector('.oaks-pill-label')?.textContent).toBe('Maria Curie'),
+    );
     expect(host.queries.some((q) => q.method === 'getPeople')).toBe(true);
 
     // Selecting an in-graph person highlights .card[data-id] using synthetic internal ID
@@ -316,14 +323,15 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     await host.setSelectedPerson('I2');
     const pillBtn = container.querySelector<HTMLButtonElement>('.oaks-pill-btn');
     expect(pillBtn).not.toBeNull();
     pillBtn!.click();
-    await host.flush(20);
-
-    expect(host.rootRequests).toEqual(['I2']);
+    await vi.waitFor(() => expect(host.rootRequests).toEqual(['I2']));
     // updateMainId should NOT have been called optimistically for I2 on non-eager source
     expect(chartRecords[0]!.updateMainIdCalls).toEqual(['p0']);
 
@@ -338,6 +346,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     await host.setSettings({ orientation: 'horizontal', showAvatars: false });
     expect(chartRecords).toHaveLength(2);
@@ -347,7 +358,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     chartEl.dispatchEvent(new Event('wheel'));
 
     await host.setLocale('pl');
-    expect(host.settingsSchemas.length).toBeGreaterThanOrEqual(1);
+    await vi.waitFor(() =>
+      expect(host.settingsSchemas.at(-1)?.sections[0]?.title).toBe('Układ drzewa'),
+    );
     // Camera preserved via tree_position: 'inherit' without recreating chart instance
     expect(chartRecords).toHaveLength(2);
     expect(chartRecords[1]!.updateTreeCalls.at(-1)).toEqual({
@@ -384,6 +397,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     expect(host.fatalErrors).toEqual([]);
 
@@ -400,6 +416,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: null, settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     const emptyEl = container.querySelector<HTMLElement>('.oaks-empty');
     const toolbarEl = container.querySelector<HTMLElement>('.oaks-toolbar');
@@ -435,6 +454,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     expect(host.fatalErrors).toEqual([]);
     const emptyEl = container.querySelector<HTMLElement>('.oaks-empty');
@@ -453,6 +475,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     const cardI2 = container.querySelector<HTMLElement>('.card[data-id="p1"]')!;
     const miniTree = document.createElement('span');
@@ -464,14 +489,14 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     cardI2.appendChild(toggleDiv);
 
     // Double-clicking .f3-toggle-div must NOT promote to root
-    toggleDiv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    await host.flush(20);
+    expect(
+      toggleDiv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })),
+    ).toBe(true);
     expect(host.rootRequests).toEqual([]);
 
     // Clicking .mini-tree must route through promoteToRoot with original person ID
     miniTree.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await host.flush(20);
-    expect(host.rootRequests).toEqual(['I2']);
+    await vi.waitFor(() => expect(host.rootRequests).toEqual(['I2']));
 
     handle.destroy();
     host.close();
@@ -495,6 +520,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     const chartEl = container.querySelector<HTMLElement>('.fc-chart')!;
     expect(chartEl.getAttribute('role')).toBe('region');
@@ -513,8 +541,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
         y: 0,
         toJSON: () => ({}),
       }) as DOMRect;
+    const frameSpy = vi.spyOn(window, 'requestAnimationFrame');
     resizeHolder.cb?.([], {} as ResizeObserver);
-    await host.flush(30);
+    expect(frameSpy).not.toHaveBeenCalled();
     expect(chartRecords[0]!.updateTreeCalls.length).toBe(callsBeforeResize);
 
     // Locale change must preserve camera ('inherit') even before any user interaction
@@ -557,6 +586,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
       locale: 'pl',
       settings: { showAvatars: false },
     });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     // showMarriageYears includes vertical-only description
     const cardsSection = ready.settingsSchema.sections.find((s) => s.id === 'cards');
@@ -584,8 +616,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
       },
       complete: false,
     });
-    await host.flush(20);
-    expect(container.querySelector('.oaks-pill-label')?.textContent).toBe('Zofia Nowak');
+    await vi.waitFor(() =>
+      expect(container.querySelector('.oaks-pill-label')?.textContent).toBe('Zofia Nowak'),
+    );
 
     // Cosmetic setting change (showMarriageYears) must NOT re-fetch remote RPCs or recreate chart
     const queriesBefore = host.queries.length;
@@ -610,8 +643,10 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     chartEl.dispatchEvent(
       new MouseEvent('pointerup', { bubbles: true, clientX: 120, clientY: 100 }),
     );
-    miniTree.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await host.flush(20);
+    const released = new MouseEvent('click', { bubbles: true, cancelable: true });
+    miniTree.dispatchEvent(released);
+    expect(released.defaultPrevented).toBe(true);
+    expect(chartRecords[0]!.mainId).toBe('p0');
     expect(host.rootRequests).toEqual([]);
 
     // Missing root person shows localized not-found message instead of silently falling back
@@ -620,6 +655,80 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     expect(emptyEl.hidden).toBe(false);
     expect(emptyEl.textContent).toContain('Nie znaleziono');
 
+    handle.destroy();
+    host.close();
+  });
+
+  it.each(['svg', 'rect'])(
+    'keeps the selected root and camera on %s display changes and rejects missing roots',
+    async (cardStyle) => {
+      const host = createMockPluginHost({ defaultData: sampleData });
+      const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+        port: host.port,
+      });
+      await host.waitForBooted();
+      const settings = { cardStyle, showAvatars: false };
+      await host.init({ rootPersonId: 'I1', selectedPersonId: null, settings });
+      await vi.waitFor(() =>
+        expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+      );
+      const root = () => container.querySelector('.card[data-id="p0"]')!;
+      expect(root().getAttribute('aria-pressed')).toBe('false');
+      root().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      expect(root().classList.contains('oaks-selected')).toBe(true);
+      await host.setSelectedPerson('I2');
+      expect(root().getAttribute('aria-pressed')).toBe('false');
+      await host.setSelectedPerson('I1');
+      container.querySelector('.fc-chart')!.dispatchEvent(new Event('wheel'));
+      await host.setSettings({ ...settings, showDates: false });
+      await host.setSettings({ ...settings, showDates: false, showMiniTree: false });
+      expect(chartRecords).toHaveLength(1);
+      expect(chartRecords[0]!.updateTreeCalls.slice(-2).map((c) => c.tree_position)).toEqual([
+        'inherit',
+        'inherit',
+      ]);
+      expect(root().getAttribute('aria-pressed')).toBe('true');
+      expect(container.querySelector<HTMLElement>('.oaks-selection-pill')!.hidden).toBe(true);
+      await host.setRootPerson('missing');
+      for (const format of ['svg', 'print-html', 'png'] as const)
+        await expect(host.exportChart(format)).rejects.toMatchObject({
+          message: expect.stringContaining('Nothing to export'),
+        });
+      handle.destroy();
+      host.close();
+    },
+  );
+
+  it('does not revive a previous graph after a failed remote navigation', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const host = createMockPluginHost({
+      defaultData: sampleData,
+      sourceInfo: { isEager: false },
+      onGetAncestors: ({ personId }) => {
+        if (personId === 'I2') throw { code: 'NETWORK_ERROR', message: 'failed', retryable: true };
+        return { format: 'simple', data: sampleData, complete: false };
+      },
+    });
+    const handle = createPlugin<'simple'>(createDonatsoPluginCallbacks(container), {
+      port: host.port,
+    });
+    await host.waitForBooted();
+    await host.init({ rootPersonId: 'I1', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
+    await host.setRootPerson('I2');
+    const empty = container.querySelector<HTMLElement>('.oaks-empty')!;
+    await vi.waitFor(() => expect(empty.textContent).toContain('Failed to load'));
+    await host.setSettings({ showDates: false, showMarriageYears: false, showAvatars: false });
+    await host.setTheme('dark');
+    expect(empty.hidden).toBe(false);
+    expect(empty.textContent).toContain('Failed to load');
+    await expect(host.exportChart('svg')).rejects.toMatchObject({
+      message: expect.stringContaining('Nothing to export'),
+    });
+    await host.setRootPerson('I1');
+    await vi.waitFor(() => expect(empty.hidden).toBe(true));
     handle.destroy();
     host.close();
   });
@@ -638,6 +747,9 @@ describe('createDonatsoPluginCallbacks protocol & lifecycle', () => {
     });
     await host.waitForBooted();
     await host.init({ rootPersonId: 'I1', locale: 'en', settings: { showAvatars: false } });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.fc-root')?.getAttribute('aria-busy')).toBe('false'),
+    );
 
     const emptyEl = container.querySelector<HTMLElement>('.oaks-empty')!;
     expect(emptyEl.textContent).toBe('Failed to load family data. Please try again.');

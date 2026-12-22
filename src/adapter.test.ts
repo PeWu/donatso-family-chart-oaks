@@ -185,6 +185,34 @@ describe('simpleDataToFamilyChart adapter', () => {
     expect(formatPersonDisplayName(simple.individuals[2]!, 'pl')).toBe('N.N.');
   });
 
+  it('chooses a single parent family in famc order and preserves repeated marriage years', () => {
+    const simple: SimpleData = {
+      individuals: ['A', 'B', 'C', 'D'].map((id) => ({
+        id,
+        name: { full: id },
+        sex: 'U',
+        famc: id === 'C' ? ['missing', 'F1', 'F2'] : [],
+        fams: [],
+        mediaIds: [],
+      })),
+      families: [
+        { id: 'F1', husb: 'A', children: ['C'] },
+        { id: 'F2', husb: 'B', wife: 'D', children: ['C'], marriage: { date: { year: 1985 } } },
+        { id: 'F3', husb: 'D', wife: 'B', children: [], marriage: { date: { year: 1970 } } },
+        { id: 'F4', husb: 'B', wife: 'D', children: [], marriage: { date: { year: 1970 } } },
+      ],
+    };
+    for (const families of [simple.families, [...simple.families].reverse()]) {
+      const result = simpleDataToFamilyChart({ ...simple, families });
+      expect(result.omittedParentLinks).toBe(true);
+      expect(result.data[2]!.rels.parents).toEqual(['p0']);
+      expect(result.data[0]!.rels.children).toEqual(['p2']);
+      expect(result.data[1]!.rels.children).toEqual([]);
+      expect(result.data[3]!.rels.children).toEqual([]);
+      expect([...result.marriageLabels.values()]).toEqual(['m. 1970, 1985']);
+    }
+  });
+
   it('caps rels.parents to 2 symmetrically when a child appears in multiple parent families', () => {
     const simple: SimpleData = {
       individuals: [

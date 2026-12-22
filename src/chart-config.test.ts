@@ -129,7 +129,7 @@ describe('configureCardAndLayout', () => {
         settings: DEFAULT_SETTINGS,
         marriageLabels: new Map(),
         interactive: true,
-        isSelectedNonRoot: (id) => id === 'I2',
+        isCardSelected: (id) => id === 'I2',
       });
 
       expect(captured.onCardUpdate).toBeTypeOf('function');

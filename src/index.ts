@@ -77,6 +77,9 @@ export function createDonatsoPluginCallbacks(
   let cachedFullData: SimpleData | null = null;
   let loadedData: SimpleData = { individuals: [], families: [] };
   let lastTruncated = false;
+  let omittedParentLinks = false;
+  let pendingSettings = false;
+
   let hasUserInteracted = false;
   let isLoading = false;
   let hasLoadError = false;
@@ -99,6 +102,16 @@ export function createDonatsoPluginCallbacks(
   let listenersAttached = false;
   let upstreamStyleEl: HTMLStyleElement | null = null;
   let pluginStyleEl: HTMLStyleElement | null = null;
+
+  function hasCurrentChart(): boolean {
+    return (
+      !!chartInstance &&
+      !!currentRootId &&
+      lastRenderedMainId === currentRootId &&
+      !isLoading &&
+      !hasLoadError
+    );
+  }
 
   function toInternalId(personId: string | null): string | null {
     return personId ? (personToInternalId.get(personId) ?? null) : null;
@@ -178,11 +191,16 @@ export function createDonatsoPluginCallbacks(
    */
   function syncPartialNotice(): void {
     const s = getMessages(currentLocale);
-    if (!lastTruncated || !currentRootId || loadedData.individuals.length === 0) {
+    if (!hasCurrentChart() || (!lastTruncated && !omittedParentLinks)) {
       noticeBanner.hide();
       return;
     }
-    noticeBanner.show(s.partialNotice, s.dismissNotice);
+    noticeBanner.show(
+      [lastTruncated && s.partialNotice, omittedParentLinks && s.parentNotice]
+        .filter(Boolean)
+        .join(' '),
+      s.dismissNotice,
+    );
   }
 
   /**
@@ -191,7 +209,7 @@ export function createDonatsoPluginCallbacks(
    */
   function syncSelectionPill(): void {
     const s = getMessages(currentLocale);
-    if (!currentSelectedId || currentSelectedId === currentRootId) {
+    if (!hasCurrentChart() || !currentSelectedId || currentSelectedId === currentRootId) {
       selectionCtrl.cancel();
       selectionPill.update(null);
       return;
@@ -245,6 +263,8 @@ export function createDonatsoPluginCallbacks(
       chartContainer.style.visibility = 'visible';
       toolbar.element.hidden = false;
     } else {
+      lastRenderedMainId = null;
+      selectionCtrl.cancel();
       emptyState.show(message);
       chartContainer.style.visibility = 'hidden';
       toolbar.element.hidden = true;
@@ -252,18 +272,13 @@ export function createDonatsoPluginCallbacks(
     }
   }
 
-  /**
-   * Syncs the `.oaks-selected` highlight class and `aria-pressed` onto whichever non-root card is selected.
-   */
+  function isCardSelected(internalId: string | null): boolean {
+    return currentSelectedId !== null && toPersonId(internalId) === currentSelectedId;
+  }
+
   function applySelectionHighlight(): void {
-    const selectedInternalId =
-      currentSelectedId && currentSelectedId !== currentRootId
-        ? toInternalId(currentSelectedId)
-        : null;
     chartContainer.querySelectorAll<HTMLElement | SVGElement>('.card[data-id]').forEach((el) => {
-      const isSelected = Boolean(
-        selectedInternalId && el.getAttribute('data-id') === selectedInternalId,
-      );
+      const isSelected = isCardSelected(el.getAttribute('data-id'));
       el.classList.toggle('oaks-selected', isSelected);
       el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     });
@@ -292,6 +307,7 @@ export function createDonatsoPluginCallbacks(
     activeCtx.setRootPerson(personId);
     const internalId = toInternalId(personId);
     if (
+      hasCurrentChart() &&
       activeCtx.init.sourceInfo.isEager &&
       chartInstance &&
       internalId &&
@@ -398,7 +414,7 @@ export function createDonatsoPluginCallbacks(
    * Mounts or updates the `family-chart` visualization for the currently loaded dataset.
    */
   function renderChart(
-    mode: 'recreate' | 'data' | 'focus',
+    mode: 'recreate' | 'data' | 'focus' | 'configure',
     position: 'fit' | 'main_to_middle' | 'inherit' = 'fit',
     renderOptions: { transitionTime?: number } = {},
   ): void {
@@ -423,7 +439,6 @@ export function createDonatsoPluginCallbacks(
     const effectiveMainId = currentRootId;
 
     showEmpty(null);
-    syncPartialNotice();
 
     const style = getCardStyle(currentSettings);
     const existingInternalMainId = toInternalId(effectiveMainId);
@@ -433,6 +448,7 @@ export function createDonatsoPluginCallbacks(
         chartInstance.updateMainId(existingInternalMainId);
         applyTreePosition(chartInstance, position, renderOptions.transitionTime);
       }
+      syncPartialNotice();
       applySelectionHighlight();
       syncSelectionPill();
       return;
@@ -446,25 +462,24 @@ export function createDonatsoPluginCallbacks(
     });
     personToInternalId = adapted.personToInternalId;
     internalToPersonId = adapted.internalToPersonId;
-    const effectiveInternalMainId = personToInternalId.get(effectiveMainId) ?? adapted.data[0]!.id;
+    omittedParentLinks = adapted.omittedParentLinks;
+    const effectiveInternalMainId = personToInternalId.get(effectiveMainId)!;
+    const configure = (chart: Chart) =>
+      configureCardAndLayout(chart, {
+        style,
+        settings: currentSettings,
+        marriageLabels: adapted.marriageLabels,
+        interactive: true,
+        onCardClick: handleCardClick,
+        isCardSelected,
+      });
 
     if (mode === 'recreate' || !chartInstance || mountedCardStyle !== style) {
       chartContainer.replaceChildren();
       chartInstance = f3.createChart(chartContainer, adapted.data);
       configureChartZoom(chartInstance);
       mountedCardStyle = style;
-      configureCardAndLayout(chartInstance, {
-        style,
-        settings: currentSettings,
-        marriageLabels: adapted.marriageLabels,
-        interactive: true,
-        onCardClick: handleCardClick,
-        isSelectedNonRoot: (internalId) => {
-          const pid = toPersonId(internalId);
-          return Boolean(currentSelectedId && pid === currentSelectedId && pid !== currentRootId);
-        },
-      });
-      lastRenderedMainId = effectiveMainId;
+      configure(chartInstance);
       chartInstance.updateMainId(effectiveInternalMainId);
       chartInstance.updateTree({
         initial: true,
@@ -475,8 +490,12 @@ export function createDonatsoPluginCallbacks(
         centerMainPreservingZoom(chartInstance, 0);
       }
     } else {
-      const orient = getOrientation(currentSettings);
-      if (currentSettings.showMarriageYears && orient === 'vertical') {
+      if (mode === 'configure') {
+        configure(chartInstance);
+      } else if (
+        currentSettings.showMarriageYears &&
+        getOrientation(currentSettings) === 'vertical'
+      ) {
         chartInstance.setLinkSpouseText((sp1: TreeDatum, sp2: TreeDatum) => {
           return adapted.marriageLabels.get(spousePairKey(sp1.data.id, sp2.data.id)) ?? '';
         });
@@ -484,11 +503,12 @@ export function createDonatsoPluginCallbacks(
         chartInstance.setLinkSpouseText(null);
       }
       chartInstance.updateData(adapted.data);
-      lastRenderedMainId = effectiveMainId;
       chartInstance.updateMainId(effectiveInternalMainId);
       applyTreePosition(chartInstance, position, renderOptions.transitionTime);
     }
 
+    lastRenderedMainId = effectiveMainId;
+    syncPartialNotice();
     applySelectionHighlight();
     syncSelectionPill();
   }
@@ -504,20 +524,18 @@ export function createDonatsoPluginCallbacks(
   ): Promise<void> {
     await renderCtrl.run(async (token) => {
       const s = getMessages(currentLocale);
+      isLoading = Boolean(currentRootId);
+      hasLoadError = false;
+      noticeBanner.hide();
       if (!currentRootId) {
         showEmpty(s.noRoot);
-        noticeBanner.hide();
         return;
       }
 
       const isEager = ctx.init.sourceInfo.isEager;
       let effectiveMode = options.mode ?? 'data';
 
-      isLoading = true;
-      hasLoadError = false;
-      if (!chartInstance || loadedData.individuals.length === 0) {
-        showEmpty(s.loading);
-      }
+      if (!cachedFullData) showEmpty(s.loading);
 
       try {
         if (isEager) {
@@ -562,17 +580,20 @@ export function createDonatsoPluginCallbacks(
         isLoading = false;
         hasLoadError = false;
       } catch (err) {
-        if (!token.isCurrent() || isCancelledError(err)) return;
+        if (!token.isCurrent()) return;
         isLoading = false;
         hasLoadError = true;
-        console.warn('donatso-family-chart-oaks: failed to load genealogy data', err);
+        if (!isCancelledError(err))
+          console.warn('donatso-family-chart-oaks: failed to load genealogy data', err);
         showEmpty(getMessages(currentLocale).loadError);
         noticeBanner.hide();
         return;
       }
 
       const renderPosition = options.position ?? 'fit';
-      renderChart(effectiveMode, renderPosition);
+      renderChart(pendingSettings ? 'recreate' : effectiveMode, renderPosition);
+      pendingSettings = false;
+      if (!hasCurrentChart()) return;
 
       // Hydrate portraits in the background so onInit / navigation resolves immediately
       void hydrateAvatars(loadedData, ctx, token.signal)
@@ -589,6 +610,26 @@ export function createDonatsoPluginCallbacks(
           }
         });
     });
+  }
+
+  let chartRevision = 0;
+  function startChart(
+    ctx: OaksPluginContext<'simple'>,
+    options: Parameters<typeof loadAndRender>[1],
+  ) {
+    const revision = ++chartRevision;
+    rootEl.setAttribute('aria-busy', 'true');
+    void loadAndRender(ctx, options)
+      .catch(() => {
+        if (revision !== chartRevision) return;
+        hasLoadError = true;
+        showEmpty(getMessages(currentLocale).loadError);
+      })
+      .finally(() => {
+        if (revision !== chartRevision) return;
+        isLoading = false;
+        rootEl.setAttribute('aria-busy', 'false');
+      });
   }
 
   // DOM event handlers on chartContainer (attached in onInit, removed in onDestroy)
@@ -740,6 +781,8 @@ export function createDonatsoPluginCallbacks(
       cachedFullData = null;
       loadedData = { individuals: [], families: [] };
       lastTruncated = false;
+      pendingSettings = false;
+      omittedParentLinks = false;
       isLoading = false;
       hasLoadError = false;
       lastRenderedMainId = null;
@@ -764,13 +807,13 @@ export function createDonatsoPluginCallbacks(
         resizeObserver = new ResizeObserver(() => {
           const rect = chartContainer.getBoundingClientRect();
           if (rect.width <= 0 || rect.height <= 0) return;
-          if (hasUserInteracted || !chartInstance || !currentRootId) return;
+          if (hasUserInteracted || !hasCurrentChart()) return;
           if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
           resizeRafId = requestAnimationFrame(() => {
             resizeRafId = null;
             const r = chartContainer.getBoundingClientRect();
             if (r.width <= 0 || r.height <= 0) return;
-            if (!hasUserInteracted && chartInstance && currentRootId) {
+            if (!hasUserInteracted && chartInstance && hasCurrentChart()) {
               chartInstance.updateTree({ tree_position: 'fit', transition_time: 0 });
             }
           });
@@ -779,7 +822,7 @@ export function createDonatsoPluginCallbacks(
       }
 
       updateChromeText();
-      await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
+      startChart(ctx, { mode: 'recreate', position: 'fit' });
 
       return {
         settingsSchema: buildSettingsSchema(currentLocale),
@@ -790,7 +833,7 @@ export function createDonatsoPluginCallbacks(
     async onRootPersonChange(personId, ctx) {
       currentRootId = personId;
       hasUserInteracted = false;
-      await loadAndRender(ctx, { mode: 'focus', position: 'main_to_middle' });
+      startChart(ctx, { mode: 'focus', position: 'main_to_middle' });
     },
 
     onSelectedPersonChange(personId) {
@@ -806,13 +849,14 @@ export function createDonatsoPluginCallbacks(
       const depthsChanged =
         getDepth(currentSettings, 'ancestryDepth', 4) !== getDepth(prev, 'ancestryDepth', 4) ||
         getDepth(currentSettings, 'progenyDepth', 3) !== getDepth(prev, 'progenyDepth', 3);
-      const needsFetch =
-        Boolean(currentRootId) &&
-        ((!ctx.init.sourceInfo.isEager && depthsChanged) || loadedData.individuals.length === 0);
-
-      if (needsFetch) {
+      if (currentRootId && !ctx.init.sourceInfo.isEager && depthsChanged) {
         hasUserInteracted = false;
-        await loadAndRender(ctx, { mode: 'recreate', position: 'fit' });
+        startChart(ctx, { mode: 'recreate', position: 'fit' });
+        return;
+      }
+      // Store preferences without reviving a stale graph or cancelling an in-flight query.
+      if (!hasCurrentChart()) {
+        pendingSettings = true;
         return;
       }
 
@@ -821,20 +865,18 @@ export function createDonatsoPluginCallbacks(
         getCardStyle(currentSettings) !== getCardStyle(prev) ||
         getOrientation(currentSettings) !== getOrientation(prev) ||
         Boolean(currentSettings.showSiblings) !== Boolean(prev.showSiblings);
-      const needsRecreate =
-        geometryChanged ||
+      const cardsChanged =
         Boolean(currentSettings.duplicateToggle) !== Boolean(prev.duplicateToggle) ||
         Boolean(currentSettings.showMiniTree) !== Boolean(prev.showMiniTree) ||
         Boolean(currentSettings.showDates) !== Boolean(prev.showDates);
 
       if (geometryChanged) {
         hasUserInteracted = false;
-      }
-
-      if (needsRecreate) {
-        renderChart('recreate', geometryChanged ? 'fit' : hasUserInteracted ? 'inherit' : 'fit');
+        renderChart('recreate', 'fit');
       } else {
-        renderChart('data', hasUserInteracted ? 'inherit' : 'fit', { transitionTime: 0 });
+        renderChart(cardsChanged ? 'configure' : 'data', hasUserInteracted ? 'inherit' : 'fit', {
+          transitionTime: 0,
+        });
       }
 
       if (Boolean(currentSettings.showAvatars) && !Boolean(prev.showAvatars) && activeCtx) {
@@ -875,6 +917,7 @@ export function createDonatsoPluginCallbacks(
     },
 
     async onExport(format, options) {
+      if (!hasCurrentChart()) throw new Error('Nothing to export');
       return exportFamilyChart(
         {
           chartContainer,
@@ -892,6 +935,7 @@ export function createDonatsoPluginCallbacks(
     },
 
     onDestroy() {
+      ++chartRevision;
       renderCtrl.cancel();
       selectionCtrl.cancel();
       if (resizeRafId !== null) {
