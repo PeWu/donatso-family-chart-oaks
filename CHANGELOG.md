@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.10] - 2026-12-23
+
+- Use the same solid selection outline for a selected root person as for other selected people, removing the dashed SVG border and extra HTML inset ring for consistency with other OAKS plugins.
+
 ## [0.1.9] - 2026-12-23
 
 - Switch the selected card outline and halo to the shared neutral OAKS selection theme tokens while keeping keyboard focus outlines and accents blue.

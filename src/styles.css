@@ -186,17 +186,6 @@ body,
   color: var(--fc-card-text);
 }
 
-.fc-chart.f3 svg.main_svg .card.oaks-selected .card-main-outline {
-  stroke: var(--fc-main-outline) !important;
-  stroke-dasharray: 6 4;
-}
-
-.fc-chart.f3 div.card-main.oaks-selected .card-inner {
-  box-shadow:
-    inset 0 0 0 2px var(--fc-main-outline),
-    0 0 0 4px var(--fc-selected-soft);
-}
-
 /* OAKS Canvas Chrome overrides */
 
 .oaks-toolbar,
