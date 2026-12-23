@@ -8,7 +8,9 @@
   --fc-card-text: #ffffff;
   --fc-main-outline: #0f172a;
   --fc-path-outline: #334155;
-  --fc-selected-outline: var(--oaks-accent, #2563eb);
+  --fc-selected-outline: var(--oaks-selection, #0f172a);
+  --fc-selected-soft: var(--oaks-selection-soft, rgba(15, 23, 42, 0.14));
+  --fc-selected-shadow: var(--oaks-selection-shadow, drop-shadow(0 0 4px rgba(15, 23, 42, 0.48)));
   --fc-duplicate-outline: var(--oaks-warn-border, #d97706);
 }
 
@@ -19,6 +21,12 @@
   --fc-unknown: #475569;
   --fc-main-outline: #cbd5e1;
   --fc-path-outline: #e2e8f0;
+  --fc-selected-outline: var(--oaks-selection, #f8fafc);
+  --fc-selected-soft: var(--oaks-selection-soft, rgba(248, 250, 252, 0.22));
+  --fc-selected-shadow: var(
+    --oaks-selection-shadow,
+    drop-shadow(0 0 5px rgba(248, 250, 252, 0.55))
+  );
   --fc-duplicate-outline: #fbbf24;
 }
 
@@ -133,13 +141,9 @@ body,
 .fc-chart.f3 svg.main_svg .card.oaks-selected:focus .card-outline,
 .fc-chart.f3 svg.main_svg .card.oaks-selected:focus-visible .card-outline,
 .fc-chart.f3 svg.main_svg .card.oaks-selected .card-body-rect {
-  stroke: var(--oaks-accent) !important;
+  stroke: var(--fc-selected-outline) !important;
   stroke-width: 3.5px !important;
-}
-
-[data-theme='dark'] .fc-chart.f3 svg.main_svg .card.oaks-selected .card-outline,
-[data-theme='dark'] .fc-chart.f3 svg.main_svg .card.oaks-selected .card-body-rect {
-  filter: drop-shadow(0 0 5px var(--oaks-accent));
+  filter: var(--fc-selected-shadow);
 }
 
 .fc-chart.f3 .card_cont .card-inner {
@@ -160,7 +164,7 @@ body,
 .fc-chart.f3 div.card.oaks-selected .card-inner {
   outline: 3.5px solid var(--fc-selected-outline);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--oaks-accent-soft);
+  box-shadow: 0 0 0 4px var(--fc-selected-soft);
 }
 
 .fc-chart.f3 .f3-card-duplicate-hover div.card-inner {
@@ -188,7 +192,9 @@ body,
 }
 
 .fc-chart.f3 div.card-main.oaks-selected .card-inner {
-  box-shadow: inset 0 0 0 2px var(--fc-main-outline);
+  box-shadow:
+    inset 0 0 0 2px var(--fc-main-outline),
+    0 0 0 4px var(--fc-selected-soft);
 }
 
 /* OAKS Canvas Chrome overrides */

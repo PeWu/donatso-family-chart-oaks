@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.9] - 2026-12-23
+
+- Switch the selected card outline and halo to the shared neutral OAKS selection theme tokens while keeping keyboard focus outlines and accents blue.
+- Upgrade to @oaksjs/plugin 0.1.10.
+
 ## [0.1.8] - 2026-12-22
 
 - Upgrade to @oaksjs/plugin 0.1.9 and @oaksjs/devtools 0.3.4, avoid mixing parents across unions, and decouple init readiness from data fetches.
