@@ -23,7 +23,7 @@ export { isColorDark, sanitizeCssColor };
 import * as f3 from 'family-chart';
 import { simpleDataToFamilyChart } from './adapter.js';
 import { configureCardAndLayout } from './chart-config.js';
-import { getMessages } from './i18n.js';
+import { getMessages, resolveLocale } from './i18n.js';
 import type { CardStyleOption } from './settings.js';
 
 export interface ExportChartState {
@@ -277,7 +277,7 @@ export async function exportFamilyChart(
     if (format === 'print-html') {
       const svgText = await serializeSvg(svg, { inlineBlobImages: true, css });
       const title = escapeHtml(options?.title ?? getMessages(state.currentLocale).exportTitle);
-      const lang = state.currentLocale.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+      const lang = resolveLocale(state.currentLocale);
       const html = `<!doctype html>
 <html lang="${lang}">
 <head>

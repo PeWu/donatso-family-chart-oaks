@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.11] - 2026-12-27
+
+- Add localized UI, settings, manifest metadata, export language tagging, and plugin descriptions for 13 additional languages (15 locales total).
+- Refine plugin description wording and formatting for clarity.
+
 ## [0.1.10] - 2026-12-23
 
 - Use the same solid selection outline for a selected root person as for other selected people, removing the dashed SVG border and extra HTML inset ring for consistency with other OAKS plugins.

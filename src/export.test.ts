@@ -105,6 +105,17 @@ describe('export color sanitization & contrast', () => {
     expect(plRes.data).toContain('<html lang="pl">');
     expect(plRes.data).toContain('<title>Drzewo rodzinne Donatso</title>');
     expect(plRes.filename).toBe('I1-donatso-family-chart.html');
+
+    const deRes = await exportFamilyChart({ ...baseState, currentLocale: 'de-DE' }, 'print-html');
+    expect(deRes.data).toContain('<html lang="de">');
+    expect(deRes.data).toContain('<title>Donatso-Stammbaum</title>');
+
+    const fallbackRes = await exportFamilyChart(
+      { ...baseState, currentLocale: 'ja-JP' },
+      'print-html',
+    );
+    expect(fallbackRes.data).toContain('<html lang="en">');
+    expect(fallbackRes.data).toContain('<title>Donatso Family Chart</title>');
   });
 
   it('strips interactive attributes, selection classes, and mini-tree/toggle controls from live SVG exports and validates scale', async () => {
