@@ -8,7 +8,7 @@ Interactive D3.js family tree chart plugin for [OAKS v1](https://github.com/PeWu
 
 Load this plugin in any OAKS v1 shell using its versioned manifest URL:
 
-- **v0.1.11 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v1.0.0/manifest.json
+- **v1.0.1 manifest:** https://pewu.github.io/donatso-family-chart-oaks/v1.0.1/manifest.json
 
 ## Features
 

@@ -199,7 +199,7 @@ body,
   box-sizing: border-box;
   max-width: min(360px, calc(100% - 244px));
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .fc-root .oaks-selection-pill {
     bottom: 76px;
     max-width: calc(100% - 28px);
