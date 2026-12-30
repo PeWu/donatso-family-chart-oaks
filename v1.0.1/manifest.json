@@ -1,0 +1,116 @@
+{
+  "id": "donatso-family-chart-oaks",
+  "title": "Donatso Family Chart",
+  "description": "Interactive D3.js family tree visualization powered by donatso/family-chart: smooth animated re-centering, SVG and HTML card styles, portrait avatars, marriage labels, sibling views, and SVG/PNG/print exports.",
+  "locales": {
+    "bg": {
+      "title": "Семейна диаграма Donatso",
+      "description": "Интерактивна визуализация на родословно дърво с D3.js, базирана на donatso/family-chart: плавно анимирано центриране, SVG и HTML стилове на карти, портрети, етикети за брак, изглед на братя и сестри и експорт в SVG, PNG и за печат.",
+      "readme": "Интерактивна визуализация на родословно дърво с D3.js, базирана на **[donatso/family-chart](https://github.com/donatso/family-chart)** (лиценз ISC, Copyright © 2021 Donat Soric).\n\n### Основни възможности\n\n- **Множество стилове карти и ориентации:** Изберете между ясни векторни SVG карти, карта с кръгъл портрет, само кръгъл портрет или компактни правоъгълни HTML карти във вертикална или хоризонтална ориентация.\n- **Богат генеалогичен контекст:** Настройваема дълбочина на поколенията предци и потомци, опционален изглед на братя и сестри, превключватели за повтарящи се клони, индикатори за мини-дърво, етикети с години на брак и портрети.\n- **Теми и експорт:** Поддържа светла и тъмна тема, както и самостоятелен експорт в **SVG**, **PNG** и HTML за печат.\n\nДиаграмата показва по едно родителско семейство за всяко дете: първото посочено семейство със зареден родител или семейството с най-нисък идентификатор, ако не е посочено. Липсващ родител никога не се попълва от друг съюз. Повторните бракове показват отделните години върху една и съща връзка."
+    },
+    "cs": {
+      "title": "Rodokmen Donatso",
+      "description": "Interaktivní vizualizace rodokmenu v D3.js založená na donatso/family-chart: plynulé animované vycentrování, styly karet SVG a HTML, portréty, popisky sňatků, zobrazení sourozenců a export do SVG, PNG a pro tisk.",
+      "readme": "Interaktivní vizualizace rodokmenu v D3.js založená na **[donatso/family-chart](https://github.com/donatso/family-chart)** (licence ISC, Copyright © 2021 Donat Soric).\n\n### Hlavní funkce\n\n- **Více stylů karet a orientací:** Vyberte si mezi ostrými vektorovými SVG kartami, kartou s kulatým portrétem, samotným kulatým portrétem nebo kompaktními obdélníkovými HTML kartami ve svislém či vodorovném rozvržení.\n- **Bohatý genealogický kontext:** Nastavitelná hloubka generací předků a potomků, volitelné zobrazení sourozenců, přepínače duplicitních větví, ikony podstromů, roky sňatků a portréty.\n- **Motivy a export:** Podporuje světlý i tmavý motiv a samostatný export do **SVG**, **PNG** a HTML pro tisk.\n\nGraf zobrazuje pro každé dítě jednu rodičovskou rodinu: první uvedenou rodinu s načteným rodičem, nebo rodinu s nejnižším identifikátorem, pokud žádná uvedena není. Chybějícího rodiče nikdy nedoplňuje z jiného svazku. Opakované sňatky zobrazují jednotlivé roky na stejném propojení."
+    },
+    "de": {
+      "title": "Donatso-Stammbaum",
+      "description": "Interaktive D3.js-Stammbaumvisualisierung auf Basis von donatso/family-chart: sanftes animiertes Zentrieren, SVG- und HTML-Kartenstile, Porträts, Heiratsjahre, Geschwisteransicht sowie Export als SVG, PNG und für den Druck.",
+      "readme": "Interaktive D3.js-Stammbaumvisualisierung auf Basis von **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC-Lizenz, Copyright © 2021 Donat Soric).\n\n### Highlights\n\n- **Mehrere Kartenstile und Ausrichtungen:** Wählen Sie zwischen scharfen Vektor-SVG-Karten, Karte mit rundem Porträt, rundem Porträt oder kompakten rechteckigen HTML-Karten in vertikaler oder horizontaler Ausrichtung.\n- **Reichhaltiger genealogischer Kontext:** Konfigurierbare Generationstiefe für Vorfahren und Nachkommen, optionale Geschwisteransicht, Schalter für doppelte Zweige, Mini-Baum-Symbole, Heiratsjahre und Porträts.\n- **Designs und Export:** Unterstützt helle und dunkle Designs sowie eigenständigen Export als **SVG**, **PNG** und druckbares HTML.\n\nDas Diagramm zeigt pro Kind eine Elternfamilie: die erste aufgeführte Familie mit einem geladenen Elternteil oder, falls keine angegeben ist, die Familie mit der niedrigsten Kennung. Ein fehlender Elternteil wird niemals aus einer anderen Verbindung ergänzt. Wiederholte Ehen derselben Personen zeigen die einzelnen Jahre auf derselben Verbindung an."
+    },
+    "es": {
+      "title": "Gráfico familiar Donatso",
+      "description": "Visualización interactiva de árbol genealógico con D3.js basada en donatso/family-chart: recentrado animado suave, estilos de tarjeta SVG y HTML, retratos, etiquetas de matrimonio, vista de hermanos y exportación a SVG, PNG e impresión.",
+      "readme": "Visualización interactiva de árbol genealógico con D3.js basada en **[donatso/family-chart](https://github.com/donatso/family-chart)** (licencia ISC, Copyright © 2021 Donat Soric).\n\n### Características destacadas\n\n- **Múltiples estilos de tarjeta y orientaciones:** Elija entre nítidas tarjetas vectoriales SVG, tarjeta con retrato circular, retrato circular o tarjetas HTML rectangulares compactas en orientación vertical u horizontal.\n- **Amplio contexto genealógico:** Profundidad configurable de generaciones de antepasados y descendientes, vista opcional de hermanos, controles para ramas duplicadas, indicadores de miniárbol, etiquetas de años de matrimonio y retratos.\n- **Temas y exportación:** Admite temas claro y oscuro, así como exportación independiente en **SVG**, **PNG** y HTML imprimible.\n\nEl gráfico muestra una sola familia parental por hijo: la primera familia indicada con un progenitor cargado, o la familia con el identificador más bajo si no se indica ninguna. Nunca completa un progenitor faltante con otra unión. Los matrimonios repetidos muestran los distintos años en el mismo enlace."
+    },
+    "fi": {
+      "title": "Donatso-sukukaavio",
+      "description": "Interaktiivinen D3.js-sukupuuvisualisointi, jonka pohjana on donatso/family-chart: sulava animoitu keskitys, SVG- ja HTML-korttityylit, muotokuvat, avioliittotunnisteet, sisarusnäkymä sekä vienti SVG-, PNG- ja tulostusmuotoon.",
+      "readme": "Interaktiivinen D3.js-sukupuuvisualisointi, jonka pohjana on **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC-lisenssi, Copyright © 2021 Donat Soric).\n\n### Keskeiset ominaisuudet\n\n- **Useita korttityylejä ja suuntia:** Valitse terävät vektori-SVG-kortit, kortti pyöreällä muotokuvalla, pelkkä pyöreä muotokuva tai tiiviit suorakulmaiset HTML-kortit pysty- tai vaakasuunnassa.\n- **Monipuolinen sukututkimuskonteksti:** Säädettävä esivanhempien ja jälkeläisten sukupolvisyvyys, valinnainen sisarusnäkymä, toistuvien haarojen valitsimet, pienoispuiden ilmaisimet, avioliittovuosien tunnisteet ja muotokuvat.\n- **Teemat ja vienti:** Tukee vaaleaa ja tummaa teemaa sekä itsenäistä vientiä **SVG**-, **PNG**- ja tulostettavaan HTML-muotoon.\n\nKaavio näyttää kullekin lapselle yhden vanhempainperheen: ensimmäisen listatun perheen, jossa on ladattu vanhempi, tai pienimmän tunnisteen perheen, jos mitään ei ole listattu. Puuttuvaa vanhempaa ei koskaan täydennetä toisesta liitosta. Toistuvat avioliitot näyttävät eri vuodet samassa yhteydessä."
+    },
+    "fr": {
+      "title": "Arbre généalogique Donatso",
+      "description": "Visualisation interactive d’arbre généalogique D3.js basée sur donatso/family-chart : recentrage animé fluide, styles de cartes SVG et HTML, portraits, étiquettes de mariage, affichage de la fratrie et export SVG, PNG et imprimable.",
+      "readme": "Visualisation interactive d’arbre généalogique D3.js basée sur **[donatso/family-chart](https://github.com/donatso/family-chart)** (licence ISC, Copyright © 2021 Donat Soric).\n\n### Points forts\n\n- **Plusieurs styles de cartes et orientations :** Choisissez entre des cartes vectorielles SVG nettes, des cartes avec portrait circulaire, des portraits circulaires ou des cartes HTML rectangulaires compactes en orientation verticale ou horizontale.\n- **Contexte généalogique riche :** Profondeur configurable des générations d’ancêtres et de descendants, affichage facultatif de la fratrie, boutons pour les branches en double, indicateurs de mini-arbre, étiquettes d’années de mariage et portraits.\n- **Thèmes et export :** Prend en charge les thèmes clair et sombre ainsi que l’export autonome en **SVG**, **PNG** et HTML imprimable.\n\nLe graphique affiche une seule famille parentale par enfant : la première famille indiquée comportant un parent chargé, ou celle ayant l’identifiant le plus bas si aucune n’est indiquée. Un parent manquant n’est jamais complété à partir d’une autre union. Les mariages répétés affichent les années distinctes sur le même lien."
+    },
+    "hu": {
+      "title": "Donatso családfa",
+      "description": "Interaktív D3.js családfa-megjelenítés a donatso/family-chart alapján: gördülékeny animált középre igazítás, SVG- és HTML-kártyastílusok, portrék, házassági címkék, testvérnézet, valamint SVG-, PNG- és nyomtatható export.",
+      "readme": "Interaktív D3.js családfa-megjelenítés a **[donatso/family-chart](https://github.com/donatso/family-chart)** alapján (ISC-licenc, Copyright © 2021 Donat Soric).\n\n### Főbb jellemzők\n\n- **Többféle kártyastílus és tájolás:** Válasszon éles vektoros SVG-kártyák, kerek portrés kártyák, önálló kerek portrék vagy kompakt téglalap alakú HTML-kártyák közül függőleges vagy vízszintes elrendezésben.\n- **Gazdag családfakutatási kontextus:** Beállítható ős- és leszármazott-generációs mélység, opcionális testvérnézet, ismétlődő ágak kapcsolói, minifa-jelzők, házasságkötési évek címkéi és portrék.\n- **Témák és export:** Támogatja a világos és sötét témákat, valamint az önálló **SVG**, **PNG** és nyomtatható HTML exportot.\n\nA diagram gyermekenként egy szülői családot jelenít meg: az első felsorolt családot betöltött szülővel, vagy ha nincs felsorolva, a legalacsonyabb azonosítójú családot. Hiányzó szülőt soha nem egészít ki másik kapcsolatból. Az ismételt házasságok a különböző éveket ugyanazon a kapcsolaton mutatják."
+    },
+    "it": {
+      "title": "Albero genealogico Donatso",
+      "description": "Visualizzazione interattiva di albero genealogico D3.js basata su donatso/family-chart: ricentramento animato fluido, stili di scheda SVG e HTML, ritratti, etichette di matrimonio, vista dei fratelli ed esportazione in SVG, PNG e stampa.",
+      "readme": "Visualizzazione interattiva di albero genealogico D3.js basata su **[donatso/family-chart](https://github.com/donatso/family-chart)** (licenza ISC, Copyright © 2021 Donat Soric).\n\n### Funzionalità principali\n\n- **Molteplici stili di scheda e orientamenti:** Scegli tra nitide schede vettoriali SVG, scheda con ritratto circolare, solo ritratto circolare o schede HTML rettangolari compatte con orientamento verticale o orizzontale.\n- **Ricco contesto genealogico:** Profondità configurabile delle generazioni di antenati e discendenti, vista facoltativa dei fratelli, selettori per rami duplicati, indicatori mini-albero, etichette degli anni di matrimonio e ritratti.\n- **Temi ed esportazione:** Supporta temi chiaro e scuro ed esportazione autonoma in **SVG**, **PNG** e HTML stampabile.\n\nIl grafico mostra una sola famiglia genitoriale per figlio: la prima famiglia elencata con un genitore caricato, oppure quella con l’identificativo più basso se non ne viene elencata alcuna. Non completa mai un genitore mancante da un’altra unione. I matrimoni ripetuti mostrano i diversi anni sullo stesso collegamento."
+    },
+    "nl": {
+      "title": "Donatso-familiediagram",
+      "description": "Interactieve D3.js-stamboomvisualisatie op basis van donatso/family-chart: vloeiend geanimeerd centreren, SVG- en HTML-kaartstijlen, portretten, huwelijkslabels, weergave van broers en zussen en export naar SVG, PNG en afdruk.",
+      "readme": "Interactieve D3.js-stamboomvisualisatie op basis van **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC-licentie, Copyright © 2021 Donat Soric).\n\n### Hoogtepunten\n\n- **Meerdere kaartstijlen en richtingen:** Kies tussen scherpe vector-SVG-kaarten, kaart met rond portret, rond portret of compacte rechthoekige HTML-kaarten in verticale of horizontale richting.\n- **Rijke genealogische context:** Instelbare generatiediepte voor voorouders en nakomelingen, optionele weergave van broers en zussen, schakelaars voor dubbele takken, miniboomindicators, huwelijksjaarlabels en portretten.\n- **Thema’s en export:** Ondersteunt lichte en donkere thema’s en zelfstandige export naar **SVG**, **PNG** en afdrukbare HTML.\n\nHet diagram toont één oudergezin per kind: het eerst vermelde gezin met een geladen ouder, of het gezin met de laagste identificatie als er geen is vermeld. Een ontbrekende ouder wordt nooit aangevuld uit een andere verbintenis. Herhaalde huwelijken tonen de afzonderlijke jaren op dezelfde verbinding."
+    },
+    "pl": {
+      "title": "Drzewo rodzinne Donatso",
+      "description": "Interaktywna wizualizacja drzewa rodzinnego D3.js oparta na donatso/family-chart: płynne animowane wyśrodkowanie, style kart SVG i HTML, portrety, etykiety małżeństw, widok rodzeństwa oraz eksport do SVG, PNG i druku.",
+      "readme": "Interaktywna wizualizacja drzewa rodzinnego D3.js oparta na **[donatso/family-chart](https://github.com/donatso/family-chart)** (licencja ISC, Copyright © 2021 Donat Soric).\n\n### Najważniejsze funkcje\n\n- **Wiele stylów kart i orientacji:** Wybierz wektorowe karty SVG, karty z okrągłym portretem, same okrągłe portrety lub kompaktowe karty HTML w układzie pionowym albo poziomym.\n- **Bogaty kontekst genealogiczny:** Konfigurowalna głębokość przodków i potomków, opcjonalny widok rodzeństwa, przełącznik powtarzających się gałęzi, wskaźniki mini-drzewa, lata małżeństw i portrety.\n- **Motywy i eksport:** Obsługa jasnego i ciemnego motywu oraz samodzielny eksport do **SVG**, **PNG** i druku HTML.\n\nWykres pokazuje dla dziecka jedną rodzinę rodziców: pierwszą ze wskazanych rodzin z wczytanym rodzicem, a w razie braku wskazania — rodzinę o najniższym identyfikatorze. Brakującego rodzica nie zastępuje osoba z innego związku. Lata kolejnych ślubów tej samej pary są wyświetlane na jednym łączu."
+    },
+    "pt": {
+      "title": "Gráfico familiar Donatso",
+      "description": "Visualização interativa de árvore genealógica em D3.js baseada em donatso/family-chart: centralização animada suave, estilos de cartão SVG e HTML, retratos, rótulos de casamento, visualização de irmãos e exportação para SVG, PNG e impressão.",
+      "readme": "Visualização interativa de árvore genealógica em D3.js baseada em **[donatso/family-chart](https://github.com/donatso/family-chart)** (licença ISC, Copyright © 2021 Donat Soric).\n\n### Destaques\n\n- **Vários estilos de cartão e orientações:** Escolha entre cartões vetoriais SVG nítidos, cartão com retrato circular, retrato circular ou cartões HTML retangulares compactos na orientação vertical ou horizontal.\n- **Rico contexto genealógico:** Profundidade configurável de gerações de antepassados e descendentes, visualização opcional de irmãos, alternadores para ramos duplicados, indicadores de miniárvore, rótulos de anos de casamento e retratos.\n- **Temas e exportação:** Suporta temas claro e escuro e exportação independente em **SVG**, **PNG** e HTML imprimível.\n\nO gráfico exibe uma família parental por filho: a primeira família listada com um genitor carregado, ou a de menor identificador se nenhuma estiver listada. Nunca preenche um genitor ausente a partir de outra união. Casamentos repetidos mostram os diferentes anos na mesma ligação."
+    },
+    "ru": {
+      "title": "Семейная схема Donatso",
+      "description": "Интерактивная визуализация генеалогического дерева на D3.js на основе donatso/family-chart: плавное анимированное центрирование, стили карточек SVG и HTML, портреты, подписи браков, показ братьев и сестёр, а также экспорт в SVG, PNG и для печати.",
+      "readme": "Интерактивная визуализация генеалогического дерева на D3.js на основе **[donatso/family-chart](https://github.com/donatso/family-chart)** (лицензия ISC, Copyright © 2021 Donat Soric).\n\n### Основные возможности\n\n- **Несколько стилей карточек и ориентаций:** Выбирайте чёткие векторные SVG-карточки, карточку с круглым портретом, только круглый портрет или компактные прямоугольные HTML-карточки в вертикальной или горизонтальной ориентации.\n- **Богатый генеалогический контекст:** Настраиваемая глубина поколений предков и потомков, необязательный показ братьев и сестёр, переключатели повторяющихся ветвей, индикаторы мини-дерева, подписи годов браков и портреты.\n- **Темы и экспорт:** Поддерживает светлую и тёмную темы, а также автономный экспорт в **SVG**, **PNG** и HTML для печати.\n\nСхема показывает одну родительскую семью для каждого ребёнка: первую указанную семью с загруженным родителем либо семью с наименьшим идентификатором, если она не указана. Недостающий родитель никогда не подставляется из другого союза. Повторные браки отображают разные годы на одной и той же связи."
+    },
+    "sv": {
+      "title": "Donatso stamträd",
+      "description": "Interaktiv D3.js-stamträdsvisualisering baserad på donatso/family-chart: mjuk animerad centrering, SVG- och HTML-kortstilar, porträtt, vigseletiketter, syskonvy samt export till SVG, PNG och utskrift.",
+      "readme": "Interaktiv D3.js-stamträdsvisualisering baserad på **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC-licens, Copyright © 2021 Donat Soric).\n\n### Höjdpunkter\n\n- **Flera kortstilar och riktningar:** Välj mellan skarpa vektor-SVG-kort, kort med runt porträtt, runt porträtt eller kompakta rektangulära HTML-kort i vertikal eller horisontell riktning.\n- **Rikt genealogiskt sammanhang:** Anpassningsbart generationsdjup för förfäder och ättlingar, valfri syskonvy, växlare för dubblettgrenar, miniträdsindikatorer, vigselårsetiketter och porträtt.\n- **Teman och export:** Stöder ljusa och mörka teman samt fristående export till **SVG**, **PNG** och utskrivbar HTML.\n\nDiagrammet visar en föräldrafamilj per barn: den först angivna familjen med en inläst förälder, eller familjen med lägst identifierare om ingen anges. En saknad förälder fylls aldrig i från en annan förbindelse. Upprepade äktenskap visar de olika åren på samma länk."
+    },
+    "uk": {
+      "title": "Родинна схема Donatso",
+      "description": "Інтерактивна візуалізація родинного дерева на D3.js на основі donatso/family-chart: плавне анімоване центрування, стилі карток SVG і HTML, портрети, підписи шлюбів, показ братів і сестер, а також експорт у SVG, PNG і для друку.",
+      "readme": "Інтерактивна візуалізація родинного дерева на D3.js на основі **[donatso/family-chart](https://github.com/donatso/family-chart)** (ліцензія ISC, Copyright © 2021 Donat Soric).\n\n### Основні можливості\n\n- **Кілька стилів карток та орієнтацій:** Обирайте чіткі векторні SVG-картки, картку з круглим портретом, лише круглий портрет або компактні прямокутні HTML-картки у вертикальній чи горизонтальній орієнтації.\n- **Багатий генеалогічний контекст:** Налаштовувана глибина поколінь предків і нащадків, додатковий показ братів і сестер, перемикачі повторюваних гілок, індикатори мінідерева, підписи років шлюбів і портрети.\n- **Теми та експорт:** Підтримує світлу й темну теми, а також автономний експорт у **SVG**, **PNG** і HTML для друку.\n\nСхема показує одну батьківську родину для кожної дитини: першу зазначену родину із завантаженим батьком або родину з найменшим ідентифікатором, якщо її не вказано. Відсутній батько ніколи не підставляється з іншого союзу. Повторні шлюби відображають різні роки на одному й тому самому зв’язку."
+    }
+  },
+  "author": "Przemek Wiech (wrapping donatso/family-chart)",
+  "homepageUrl": "https://github.com/PeWu/donatso-family-chart-oaks",
+  "protocolVersion": "1",
+  "networkAccess": [],
+  "supportedFormats": [
+    "simple"
+  ],
+  "capabilities": {
+    "queries": [
+      "getAncestors",
+      "getDescendants",
+      "getPeople",
+      "getAll"
+    ],
+    "requiresCompleteDataset": false
+  },
+  "version": "1.0.1",
+  "license": "Apache-2.0",
+  "repositoryUrl": "https://github.com/PeWu/donatso-family-chart-oaks",
+  "readme": "Interactive D3.js family tree visualization powered by **[donatso/family-chart](https://github.com/donatso/family-chart)** (ISC license, Copyright © 2021 Donat Soric).\n\n### Highlights\n\n- **Multiple card styles & orientations:** Choose between crisp vector SVG cards, card + circle avatar, circle avatar, or compact rectangle HTML cards in vertical or horizontal orientation.\n- **Rich genealogical context:** Configurable ancestor and descendant generation depths, optional sibling views, duplicate-branch toggles, mini-tree indicators, marriage year labels, and portrait avatars.\n- **Themes & exports:** Supports light/dark themes and standalone **SVG**, **PNG**, and printable HTML exports.\n\nThe chart shows one parent family per child: the first listed family with a loaded parent, or the lowest family ID if none is listed. It never fills a missing parent from another union. Repeated marriages show distinct years on the same link.",
+  "changelog": [
+    {
+      "version": "1.0.1",
+      "date": "2026-12-30",
+      "changes": [
+        "Aligned the narrow-pane selection pill stacking breakpoint with the shared OAKS toolbar spacing to prevent overlap between 521px and 600px widths."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-27",
+      "changes": [
+        "Initial stable 1.0.0 release targeting `@oaksjs/plugin` 1.0.0 (pre-1.0.0 history is preserved in git)."
+      ]
+    }
+  ],
+  "releaseDate": "2026-12-30",
+  "bundleUrl": "https://pewu.github.io/donatso-family-chart-oaks/v1.0.1/plugin.js",
+  "sha256": "e753d444a6201baa9af6aff968c3732dd03062000288fc68f9610903f60d196b"
+}
